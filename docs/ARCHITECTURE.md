@@ -51,7 +51,8 @@ docs/              proposal, architecture, roadmap
 | Decision | Choice | Why |
 |---|---|---|
 | Heat metric | WBGT (Liljegren physics) | Occupational standard; captures Mumbai humidity |
-| Validation of physics | Compare with ECMWF `thermofeel` | Independent reference implementation |
+| Validation of physics | Compare with Liljegren's own C code (compiled) and ECMWF `thermofeel` 2.3.0 | Two implementations we did not write; inputs and outputs kept in `tests/reference/` |
+| Wind at 2 m | 10 m forecast wind × (2/10)^p, with p from the Pasquill-Gifford stability class (solar radiation and wind by day, wind by night) and Liljegren's urban exponents 0.15–0.30; floor 0.13 m/s | Same method and floor as Liljegren's `wbgt.c` (`stab_srdt`, `est_wind_speed`, `MIN_SPEED`) and `thermofeel` `wind_speed_2m`. Calm air really does raise WBGT in sun: the C code gives the same high values |
 | Limits | NIOSH REL/RAL formulas (= ISO 7243) | Published, citable, workload-aware |
 | Risk logic | Rules, not ML | Transparent and auditable for safety advice |
 | Downscaling | LightGBM on satellite features | Strong on tabular data, explainable via SHAP |

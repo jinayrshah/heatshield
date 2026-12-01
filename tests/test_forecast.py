@@ -61,3 +61,17 @@ def test_sun_position_noon_vs_midnight():
 def test_sun_position_requires_timezone():
     with pytest.raises(ValueError):
         cos_zenith(datetime(2026, 5, 1, 7, 0), MUMBAI.lat, MUMBAI.lon)
+
+
+def test_uses_stability_based_wind_reduction():
+    # Midday, strong sun, light wind: stability class A, urban exponent 0.15
+    # (Liljegren est_wind_speed). Night, light wind: class E, exponent 0.30.
+    payload = _payload(
+        ["2026-05-01T07:00", "2026-05-01T19:00"],
+        wind_speed_10m=[1.5, 1.5],
+        shortwave_radiation=[950.0, 0.0],
+        direct_radiation=[750.0, 0.0],
+    )
+    day, night = compute_hourly_wbgt(payload, MUMBAI)
+    assert day.wind_2m_ms == pytest.approx(1.5 * 0.2**0.15, abs=0.01)
+    assert night.wind_2m_ms == pytest.approx(1.5 * 0.2**0.30, abs=0.01)
