@@ -125,5 +125,6 @@ Decisions taken while building (change here if you disagree):
 ## 8. Open questions
 
 - Review and submission dates from the project guide (roadmap task H8).
+- Evaluation thresholds: the *proposed* marks in `docs/research/evaluation-plan.md` need the guide's agreement before they are frozen on OSF (H16).
 
 The plan and the tech stack are in [`ROADMAP.md`](ROADMAP.md).
