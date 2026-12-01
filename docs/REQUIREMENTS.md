@@ -102,6 +102,15 @@ Decision (2026-11-09, approved by Bhagya Shah): **approved as below, with all 6 
 
 Station locations to be confirmed during data collection.
 
+**Stations found so far (A4, 1 Dec 2026).** Only sources whose real responses
+were checked are listed:
+
+| Ward | Station | Source | Collected? |
+|---|---|---|---|
+| K/E | Mumbai airport VABB (METAR), 19.10 N 72.86 E | Iowa Environmental Mesonet | Yes, hourly, from A4 |
+| A | IMD Colaba (WMO 43057), 18.90 N 72.82 E | Meteostat | Not yet: Meteostat's hourly record for it ends on 24 Aug 2025, so it is history only |
+| M/E, L, G/N, P/S | **None confirmed yet** | CPCB air-quality stations may cover them; needs the data.gov.in key (H4) | No |
+
 ## 7. Built so far (2026-11-14)
 
 Web app and backend on branch `feat/web-app`: heat now, 7-day outlook, plan a job,

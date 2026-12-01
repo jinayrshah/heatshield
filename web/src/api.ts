@@ -64,6 +64,17 @@ export interface SafetyStep {
   result: { title: string; severity: Level; call: boolean; steps: string[] }
 }
 export interface Safety { emergency_numbers: { number: string; label: string }[]; flow: SafetyStep[] }
+export interface StationStatus {
+  id: string
+  name: string
+  source: string
+  ward: string
+  lat: number
+  lon: number
+  active: boolean
+  last: null | { time: string; age_min: number; air_c: number | null; rh_pct: number | null; wind_ms: number | null; flags: string[] }
+}
+
 export interface Stats {
   users: number; active_users: number
   alerts: Record<string, number>; deliveries: Record<string, number>; delivery_rate: number | null
@@ -121,6 +132,7 @@ export const api = {
   water: (lat: number, lon: number) => request<{ points: WaterPoint[]; attribution: string }>('GET', '/water', { params: { lat, lon } }),
   safety: () => request<Safety>('GET', '/safety'),
   stats: () => request<Stats>('GET', '/stats'),
+  stations: () => request<{ stations: StationStatus[] }>('GET', '/stations'),
   signUp: (body: Record<string, unknown>) => request<{ token: string; user: User }>('POST', '/users', { body }),
   me: (token: string) => request<User>('GET', '/me', { token }),
   updateMe: (token: string, body: Record<string, unknown>) => request<User>('PATCH', '/me', { token, body }),
