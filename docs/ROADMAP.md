@@ -27,7 +27,7 @@ labelled *unverified* in the PR, the docs and the report.
 | Web app: heat now, outlook, plan a job, ward map, symptom check, water near me, alerts | Done |
 | Telegram bot (conversation, commands) | **Not in the repo.** An earlier attempt was never pushed. Package A2 |
 | Deployment | Ready to run, not yet live: migrations, Docker Compose stack, backups, deploy action and guide done (A3); needs the VM (H3) |
-| Station data collection | Not started, and it cannot be fully back-filled. Package A4, start first |
+| Station data collection | Collector built in A4 (VABB airport and forecast archive); starts collecting once deployed (A3) |
 | WhatsApp live, team mode, accuracy page, ML model, pilot | Not started |
 
 ### Problems found in the 2026-11-16 check
@@ -89,7 +89,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | A1 | Fix and validate WBGT in low wind | — | ☑ |
 | A2 | Telegram bot | H1 | ☐ |
 | A3 | Deploy with migrations and monitoring | H3, A2 preferred | ◐ everything built and tested on a local copy of the stack (`docs/DEPLOY.md`); the live checks wait on the VM (H3) |
-| A4 | Station and forecast data collector | H4 (partly) | ☐ |
+| A4 | Station and forecast data collector | H4 (partly) | ◐ VABB and forecast archive built; CPCB waits on H4; ECMWF raw archive and Meteostat history to do |
 | A5 | Public-launch hardening and privacy | A3 | ☐ |
 | B1 | WhatsApp, on a shared conversation core | H2, A2 | ☐ |
 | B2 | Web push notifications and offline shell | A3 | ☐ |

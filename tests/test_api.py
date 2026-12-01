@@ -171,6 +171,23 @@ def test_health_and_safety_content(client):
     assert safety["flow"][0]["result"]["call"] is True
 
 
+def test_stations_endpoint_lists_collected_stations(client):
+    from datetime import datetime, timezone
+    from pathlib import Path
+
+    from backend import collect
+
+    csv_text = (Path(__file__).parent / "fixtures" / "iem_vabb_2026-11-29.csv").read_text()
+    state = client.app.state.hs
+    with state.sessions() as s:
+        [st] = collect.ensure_stations(s)
+        collect.store_observations(s, st, collect.parse_iem_csv(csv_text))
+    body = client.get("/api/stations").json()
+    [vabb] = body["stations"]
+    assert vabb["id"] == "iem:VABB" and vabb["ward"] == "K/E"
+    assert vabb["last"]["time"] == datetime(2026, 11, 29, 23, 30, tzinfo=timezone.utc).isoformat()
+
+
 def test_health_is_503_when_the_alert_job_is_stuck(client):
     from datetime import datetime, timedelta, timezone
 

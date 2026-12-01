@@ -68,6 +68,63 @@ class Alert(Base):
     user: Mapped[User] = relationship(back_populates="alerts")
 
 
+class Station(Base):
+    """A weather station whose observations are collected (work package A4)."""
+
+    __tablename__ = "stations"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)  # e.g. "iem:VABB"
+    source: Mapped[str] = mapped_column(String(16))
+    code: Mapped[str] = mapped_column(String(16))
+    name: Mapped[str] = mapped_column(String(80))
+    lat: Mapped[float] = mapped_column(Float)
+    lon: Mapped[float] = mapped_column(Float)
+    ward: Mapped[str] = mapped_column(String(8), default="")
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class Observation(Base):
+    """One observed report, kept as received; doubtful values are flagged, never deleted."""
+
+    __tablename__ = "observations"
+    __table_args__ = (UniqueConstraint("station_id", "time_utc", name="uq_observation_station_time"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    station_id: Mapped[str] = mapped_column(ForeignKey("stations.id"), index=True)
+    time_utc: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    air_c: Mapped[float | None] = mapped_column(Float, nullable=True)
+    rh_pct: Mapped[float | None] = mapped_column(Float, nullable=True)
+    wind_ms: Mapped[float | None] = mapped_column(Float, nullable=True)  # at the sensor height (10 m for METAR)
+    solar_wm2: Mapped[float | None] = mapped_column(Float, nullable=True)
+    pressure_hpa: Mapped[float | None] = mapped_column(Float, nullable=True)  # see docs/data for what each source reports
+    flags: Mapped[str] = mapped_column(String(120), default="")  # comma-separated quality flags
+    raw: Mapped[dict] = mapped_column(JSON, default=dict)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class ForecastArchive(Base):
+    """Forecasts as they were issued, to score them later against observations."""
+
+    __tablename__ = "forecast_archive"
+    __table_args__ = (
+        UniqueConstraint("source", "cell_lat", "cell_lon", "issued_at", "valid_time", name="uq_forecast_archive"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    source: Mapped[str] = mapped_column(String(32))  # "open-meteo" (live) or "open-meteo-historical"
+    cell_lat: Mapped[float] = mapped_column(Float)
+    cell_lon: Mapped[float] = mapped_column(Float)
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))  # when we fetched it (see docs/data)
+    valid_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    lead_hours: Mapped[int | None] = mapped_column(Integer, nullable=True)  # None when not known
+    temperature_2m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    relative_humidity_2m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    surface_pressure: Mapped[float | None] = mapped_column(Float, nullable=True)
+    wind_speed_10m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    shortwave_radiation: Mapped[float | None] = mapped_column(Float, nullable=True)
+    direct_radiation: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
 class Counter(Base):
     """Anonymous running totals for the public statistics page.
 
@@ -101,16 +158,17 @@ def make_engine(url: str):
 
 
 MIGRATIONS = Path(__file__).resolve().parent / "migrations"
-# The revision that matches databases made by create_all before migrations existed.
-BASELINE_REVISION = "0001"
+# Databases made by create_all before migrations existed are adopted at the
+# newest revision whose tables they already have (checked newest first).
+BASELINES = [("0002", "stations"), ("0001", "users")]
 
 
 def migrate(engine) -> None:
     """Bring the database up to the newest migration (`alembic upgrade head`).
 
     A database created before migrations existed (it has tables but no
-    alembic_version row) is stamped with the first revision, which matches what
-    create_all made, and then upgraded.
+    alembic_version row) is stamped with the revision matching the tables it
+    has (see BASELINES), and then upgraded.
     """
     from alembic import command
     from alembic.config import Config
@@ -120,8 +178,11 @@ def migrate(engine) -> None:
     with engine.begin() as conn:
         cfg.attributes["connection"] = conn
         names = set(inspect(conn).get_table_names())
-        if "users" in names and "alembic_version" not in names:
-            command.stamp(cfg, BASELINE_REVISION)
+        if "alembic_version" not in names:
+            for revision, table in BASELINES:
+                if table in names:
+                    command.stamp(cfg, revision)
+                    break
         command.upgrade(cfg, "head")
 
 

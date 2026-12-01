@@ -38,7 +38,9 @@ def test_migrate_twice_is_a_no_op():
 def test_database_made_before_migrations_is_adopted_and_keeps_rows(tmp_path):
     url = f"sqlite:///{tmp_path / 'old.db'}"
     legacy = make_engine(url)
-    Base.metadata.create_all(legacy)  # how databases were made before A3
+    # How databases were made before migrations: only the tables of revision 0001.
+    first = [Base.metadata.tables[t] for t in ("users", "alerts", "counters", "job_runs")]
+    Base.metadata.create_all(legacy, tables=first)
     with legacy.begin() as conn:
         conn.execute(Counter.__table__.insert().values(key="alerts_sent", value=7))
     legacy.dispose()
@@ -47,6 +49,18 @@ def test_database_made_before_migrations_is_adopted_and_keeps_rows(tmp_path):
     with sessions() as session:
         assert session.scalar(select(Counter.value).where(Counter.key == "alerts_sent")) == 7
     assert _diff(sessions.kw["bind"]) == []
+
+
+def test_database_made_with_collector_tables_is_adopted_at_0002(tmp_path):
+    url = f"sqlite:///{tmp_path / 'a4.db'}"
+    legacy = make_engine(url)
+    Base.metadata.create_all(legacy)  # includes stations, observations, forecast_archive
+    legacy.dispose()
+    sessions = make_session_factory(url)
+    engine = sessions.kw["bind"]
+    assert _diff(engine) == []
+    with engine.connect() as conn:
+        assert conn.scalar(text("select version_num from alembic_version")) == "0002"
 
 
 @pytest.mark.skipif(not POSTGRES_URL, reason="set HEATSHIELD_TEST_POSTGRES_URL to an empty Postgres database")
