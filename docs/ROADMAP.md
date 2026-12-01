@@ -34,7 +34,7 @@ labelled *unverified* in the PR, the docs and the report.
 
 | # | Problem | Handled in |
 |---|---|---|
-| 1 | **WBGT jumps in near-calm wind.** Same air (33.6 °C, 29 % humidity, strong sun) gives 27.6 °C at 3 m/s wind but 36.2 °C at the 0.13 m/s floor. Forecast winds often drop near zero, so real users would see false "Extreme" hours. The reference tests only go down to 0.38 m/s at night. | A1 |
+| 1 | **WBGT jumps in near-calm wind.** Same air (33.6 °C, 29 % humidity, strong sun) gives 27.6 °C at 3 m/s wind but 36.2 °C at the 0.13 m/s floor. The reference tests only went down to 0.38 m/s at night. *Checked in A1 (1 Dec 2026):* Liljegren's own C code gives the same values (36.17 °C at 0.13 m/s), so this is how the model behaves, not a bug, and it errs towards more warnings. What we did differently was the 10 m to 2 m wind step (a fixed exponent of 0.25); it now follows Liljegren. Whether calm forecasts are realistic for Mumbai streets can only be settled by measurement (R3). | A1 |
 | 2 | The Telegram bot does not exist in the repo, so "Connect Telegram" has nothing to connect to. | A2 |
 | 3 | Tables are created with `create_all`; there are no migrations, so any schema change after launch loses or breaks data. | A3 |
 | 4 | No rate limiting, security headers, privacy page or consent record. Fine for a demo, not for public users. | A5 |
@@ -64,6 +64,7 @@ These block packages. The long-lead ones are marked; start them now.
 | H13 | **Get ground-truth WBGT equipment**: borrow a calibrated WBGT meter that follows ISO 7243 (ask the college's mechanical or environmental lab, or an industrial safety contact), or buy parts for one sensor node (about ₹2,000, parts in R3) | R3 | 1 to 3 weeks |
 | H14 | Through the guide, **request daily death registration counts for Mumbai** (MCGM vital statistics), ideally 2015 onwards, and ask the state IDSP cell about heat-illness surveillance counts | R5 | **Weeks to months** |
 | H15 | Borrow the **ISO 7243:2017** text from the library (it is paid; do not use pirated copies) | A1 | Days |
+| H16 | Agree the thresholds in `docs/research/evaluation-plan.md` with the guide, then **register it on OSF** (free account) before 1 March 2027 and send the link | R4 | 1 hour after the guide agrees |
 
 Secrets go in the server's `.env` or GitHub Actions secrets, never in the repo or in chat.
 
@@ -85,7 +86,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 
 | Package | Title | Needs | Status |
 |---|---|---|---|
-| A1 | Fix and validate WBGT in low wind | — | ☐ |
+| A1 | Fix and validate WBGT in low wind | — | ☑ |
 | A2 | Telegram bot | H1 | ☐ |
 | A3 | Deploy with migrations and monitoring | H3, A2 preferred | ☐ |
 | A4 | Station and forecast data collector | H4 (partly) | ☐ |
@@ -102,10 +103,10 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | D2 | Hindi and Marathi | B1 | ☐ |
 | D3 | Platform extras (API keys, widget, Q&A, events, triggers) | A5 | ☐ |
 | D4 | Launch checks, evaluation report, demo | everything used in the demo | ☐ |
-| R1 | Field research with workers and supervisors | H9, R2 consent form | ☐ |
+| R1 | Field research with workers and supervisors | H9, R2 consent form | ◐ interview guide in `docs/research/interview-guide.md`; visits (H9) next |
 | R2 | Ethics application, consent and doctor review pack | — (then H11, H12) | ◐ drafted in `docs/research/`; waits on Hindi/Marathi review, H11 and H12 |
 | R3 | Ground-truth WBGT measurement | H13 | ☐ |
-| R4 | Pre-registered evaluation plan | — | ☐ |
+| R4 | Pre-registered evaluation plan | — (then H8, H16) | ◐ drafted in `docs/research/evaluation-plan.md`; waits on the guide's OK and OSF registration |
 | R5 | Health-outcome study | H14 | ☐ |
 | R6 | Usability testing | A3 | ☐ |
 
@@ -291,7 +292,8 @@ Reuse `service.py` and the renderers in `messaging.py`; add renderers there rath
 **Needs:** H7. Target: users enrolled by early March 2027.
 
 - One-page onboarding sheet with QR codes for the web app and Telegram (printable, English first).
-- In-chat and in-app feedback: after the 3rd and 10th alert ask two questions (understood? did you change anything today?) with one-tap answers.
+- In-chat and in-app feedback: after the 3rd and 10th alert ask two questions (understood? did you change anything today?) with one-tap answers. Use the exact wording in `docs/research/evaluation-plan.md` target 8.
+- Store, per alert and channel, the time of the provider's reply (Telegram "accepted", WhatsApp "delivered" status), so evaluation target 7 can be measured.
 - Pilot dashboard on the admin page: enrolled, active, alerts delivered, feedback answers, opt-outs. Export CSV for the report.
 - A short survey (10 questions) as a web form storing anonymous answers.
 - Nobody is enrolled until R2's ethics approval is granted and R4 is registered. Use the consent form from R2.
@@ -343,7 +345,7 @@ Build in this order and stop when time runs out; each is its own PR.
 
 ### R3 — Ground-truth WBGT measurement
 
-**Why:** it is the only direct check that the numbers are right. The low-wind error in A1 is the kind of fault only a measurement settles.
+**Why:** it is the only direct check that the numbers are right. Whether calm-wind forecasts in A1 match Mumbai streets is the kind of question only a measurement settles.
 
 - Preferred: a borrowed calibrated ISO 7243 meter (H13), logged every 10 to 15 minutes in an open, sunny spot on campus, with notes on shade and surface.
 - Otherwise: build **one** sensor node (un-parks part of `firmware/`) and log to the backend over HTTPS. Parts, about ₹2,000: ESP32 board, SHT31 air temperature and humidity sensor in a radiation shield, DS18B20 probe inside a matte-black globe, battery or USB power, enclosure. Use a globe of known size: 150 mm as in ISO 7243, or 50.8 mm (2 inch), which is what `heatshield/wbgt.py` models. A different size reads differently, so record it and correct for it. Add a natural wet bulb if feasible; otherwise compute it from the measurements and say so.
