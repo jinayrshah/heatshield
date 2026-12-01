@@ -129,6 +129,8 @@ Decisions taken while building (change here if you disagree):
 | Peak reminder | At most one per risk level per day, only inside the user's working hours |
 | Morning alert | From 06:00 local; catches up until 09:59 if a run was missed |
 | Map tiles | OpenStreetMap raster tiles; move to a hosted free tier if traffic grows |
+| Telegram sign-up | Possible inside the chat, no website needed. The account gets a web token like any other, but it is not shown in the chat (chat history is not a safe place for it); opening a bot-made account on the web comes later |
+| Chat location | A shared pin is reduced to the 1 km forecast cell before anything is stored, even in the unfinished-flow state |
 | Safety wording review | The doctor review pack is generated from the app's own text (`python -m scripts.review_pack`); a test fails if the text changes without rebuilding it, so changed wording goes back to the reviewer |
 | Wind for WBGT (A1, accepted by Bhagya 1 Dec 2026) | Liljegren's stability-based 10 m to 2 m conversion with urban exponents and a 0.13 m/s floor, as in his C code and ECMWF `thermofeel`. On the recorded sample it lowers WBGT by up to 0.64 °C in sunny, light-wind hours |
 

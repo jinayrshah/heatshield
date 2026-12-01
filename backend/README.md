@@ -10,10 +10,13 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `service.py` | Hourly rows, day summaries (dangerous hours, warm nights) and "plan a job". |
 | `collect.py` | Hourly station observations (VABB METAR via IEM) and forecast archive, quality flags, back-fill. |
 | `jobs.py` | Alert job every 30 min: 06:00 morning alert, peak reminders, warm-night alert, heartbeat. |
-| `messaging.py` | Alert text, and the web, Telegram and WhatsApp channels. |
-| `db.py` | Users, alerts, stations, observations, forecast archive, anonymous counters, job runs (SQLite or Postgres). |
+| `messaging.py` | Alert and chat text, and the web, Telegram and WhatsApp channels. |
+| `conversation.py` | Chat core for any messaging app: sign-up, commands, settings, `/plan`, `/unwell`, `/stop`. State in the `conversations` table. |
+| `bot.py` | Telegram adapter: turns updates into core input and replies into Bot API calls; `poll`, `set-webhook` and `delete-webhook` commands. |
+| `accounts.py` | Account helpers shared by the API and the bot: new user, location (1 km cell), new-to-heat, delete everything. |
+| `db.py` | Users, alerts, chat conversations, stations, observations, forecast archive, anonymous counters, job runs (SQLite or Postgres). |
 | `wards.py`, `data/` | Mumbai BMC ward boundaries and the recorded sample forecast. |
-| `content.py` | First-aid symptom flow and emergency numbers. |
+| `content.py` | First-aid symptom flow, the "no warning signs" steps, emergency numbers. |
 
 ## Main endpoints
 
@@ -29,10 +32,18 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `GET /api/me/alerts`, `POST /api/me/alerts/preview` | Inbox; send today's alert now |
 | `GET /api/stations` | Collected weather stations with their latest reading and its age |
 | `GET /api/stats`, `GET /api/health` | Anonymous totals; alert-job heartbeat |
+| `POST /api/telegram/webhook/{secret}` | Telegram updates; needs `TELEGRAM_WEBHOOK_SECRET` in the path and in Telegram's secret header |
 
-## Telegram linking
+## Telegram bot
 
-Each web account gets a one-time code. "Connect Telegram" opens
-`t.me/<bot>?start=<code>`; the bot's `/start` handler calls
-`backend.messaging.link_telegram(session, code, chat_id)`, after which alerts
-also go to that chat. The bot itself is roadmap package A2 and is not built yet.
+`conversation.py` holds everything the bot says and does; `bot.py` only
+translates between Telegram and the core, so WhatsApp (B1) can reuse the core.
+People can sign up in the chat (`/start`), or link a web account with the
+"Connect Telegram" button, which opens `t.me/<bot>?start=<code>` (one-time code,
+`messaging.link_telegram`). A chat belongs to one account at a time.
+
+Commands: `/now`, `/today`, `/outlook`, `/plan`, `/unwell`, `/settings`,
+`/pause`, `/resume`, `/stop` (deletes everything after a confirm), `/help`.
+Any other text gets the help message; the bot never answers medical questions
+freely. An unfinished flow expires after 30 minutes. Setup steps are in the
+main README.

@@ -79,3 +79,11 @@ SYMPTOM_FLOW = [
         },
     },
 ]
+
+# Shown when the person answers "No" to every question above. Same words as
+# the web symptom check (web/src/pages/Safety.tsx); a test keeps them equal.
+NO_SIGNS_STEPS = [
+    "Keep drinking water, about a cup every 20 minutes in the heat.",
+    "Take your breaks in shade, and follow the work and rest times on the Heat now page.",
+    "Check again if anything changes. Signs can appear quickly.",
+]
