@@ -32,7 +32,8 @@ from .config import Settings, get_settings
 from .content import EMERGENCY_NUMBERS, SYMPTOM_FLOW
 from .conversation import Conversation
 from .db import Alert, Counter, JobRun, User, make_session_factory
-from .jobs import run_tick, user_view
+from .collect import run_collect, station_status
+from .jobs import notify_operator, run_tick, user_view
 from .messaging import build_channels, dispatch, render_morning
 from .service import LEVEL_INFO, WORKLOAD_INFO, WORKLOADS, current_row, day_summaries, hour_rows, plan_windows
 from .weather import ForecastStore, LocationForecast, OpenMeteoProvider, SampleProvider, cell_of
@@ -167,6 +168,11 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             scheduler.add_job(tick, "cron", minute="0,30", id="tick", max_instances=1, coalesce=True)
             # Also run once right after start-up, so a restart at 06:10 still sends the morning alert.
             scheduler.add_job(tick, "date", id="tick-startup", run_date=datetime.now(timezone.utc) + timedelta(seconds=5))
+            if settings.collect_enabled and not settings.sample_data:
+                collect_job = lambda: run_collect(  # noqa: E731
+                    state.sessions, settings, notify=lambda text: notify_operator(state.channels, settings, text)
+                )
+                scheduler.add_job(collect_job, "cron", minute=15, id="collect", max_instances=1, coalesce=True)
             scheduler.start()
             state.scheduler = scheduler
         yield
@@ -380,6 +386,11 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             "deliveries": {k.removeprefix("sent."): v for k, v in counters.items() if k.startswith("sent.")},
             "delivery_rate": round(sent / (sent + failed), 3) if sent + failed else None,
         }
+
+    @app.get("/api/stations")
+    def stations(session: Session = Depends(db)):
+        """Weather stations we collect, with the latest reading and its age."""
+        return {"stations": station_status(session, datetime.now(timezone.utc))}
 
     @app.get("/api/health")
     def health(session: Session = Depends(db)):

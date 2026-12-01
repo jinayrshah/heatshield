@@ -8,12 +8,13 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `main.py` | API routes (`/api/...`) and the web app. Interactive docs at `/api/docs`. |
 | `weather.py` | Open-Meteo client for any location, ~1 km cell cache, stale fallback, offline sample. |
 | `service.py` | Hourly rows, day summaries (dangerous hours, warm nights) and "plan a job". |
+| `collect.py` | Hourly station observations (VABB METAR via IEM) and forecast archive, quality flags, back-fill. |
 | `jobs.py` | Alert job every 30 min: 06:00 morning alert, peak reminders, warm-night alert, heartbeat. |
 | `messaging.py` | Alert and chat text, and the web, Telegram and WhatsApp channels. |
 | `conversation.py` | Chat core for any messaging app: sign-up, commands, settings, `/plan`, `/unwell`, `/stop`. State in the `conversations` table. |
 | `bot.py` | Telegram adapter: turns updates into core input and replies into Bot API calls; `poll`, `set-webhook` and `delete-webhook` commands. |
 | `accounts.py` | Account helpers shared by the API and the bot: new user, location (1 km cell), new-to-heat, delete everything. |
-| `db.py` | Users, alerts, chat conversations, anonymous counters, job runs (SQLite or Postgres). |
+| `db.py` | Users, alerts, chat conversations, stations, observations, forecast archive, anonymous counters, job runs (SQLite or Postgres). |
 | `wards.py`, `data/` | Mumbai BMC ward boundaries and the recorded sample forecast. |
 | `content.py` | First-aid symptom flow, the "no warning signs" steps, emergency numbers. |
 
@@ -29,6 +30,7 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `POST /api/users` | Sign up; returns a device token (no password) |
 | `GET/PATCH/DELETE /api/me` | Settings, pause, delete all data |
 | `GET /api/me/alerts`, `POST /api/me/alerts/preview` | Inbox; send today's alert now |
+| `GET /api/stations` | Collected weather stations with their latest reading and its age |
 | `GET /api/stats`, `GET /api/health` | Anonymous totals; alert-job heartbeat |
 | `POST /api/telegram/webhook/{secret}` | Telegram updates; needs `TELEGRAM_WEBHOOK_SECRET` in the path and in Telegram's secret header |
 
