@@ -1,0 +1,73 @@
+# Production stack on one small VM: the app, Postgres, nightly backups and Caddy
+# (automatic HTTPS). Every step is in docs/DEPLOY.md.
+#
+#   docker compose up -d --build      start or update
+#   docker compose logs -f app        follow the app's log
+#
+# Settings come from .env next to this file (copy .env.example). Never commit it.
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://heatshield:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/heatshield
+    depends_on:
+      db:
+        condition: service_healthy
+    # No published port: only Caddy reaches the app, on the internal network.
+    expose: ["8000"]
+
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: heatshield
+      POSTGRES_DB: heatshield
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U heatshield -d heatshield"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # Nightly pg_dump at about 02:30 IST, kept for 14 days in ./backups on the VM.
+  backup:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: heatshield
+      PGDATABASE: heatshield
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      BACKUP_KEEP_DAYS: "14"
+    volumes:
+      - ./backups:/backups
+      - ./deploy/backup-loop.sh:/backup-loop.sh:ro
+    entrypoint: ["sh", "/backup-loop.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      HEATSHIELD_DOMAIN: ${HEATSHIELD_DOMAIN:?set HEATSHIELD_DOMAIN in .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

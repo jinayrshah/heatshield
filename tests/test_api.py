@@ -186,3 +186,25 @@ def test_stations_endpoint_lists_collected_stations(client):
     [vabb] = body["stations"]
     assert vabb["id"] == "iem:VABB" and vabb["ward"] == "K/E"
     assert vabb["last"]["time"] == datetime(2026, 11, 29, 23, 30, tzinfo=timezone.utc).isoformat()
+
+
+def test_health_is_503_when_the_alert_job_is_stuck(client):
+    from datetime import datetime, timedelta, timezone
+
+    from backend.db import JobRun
+
+    state = client.app.state.hs
+    state.scheduler = object()  # pretend the job is meant to be running
+    with state.sessions() as session:
+        session.add(JobRun(job="tick", ok=True, started_at=datetime.now(timezone.utc) - timedelta(minutes=90)))
+        session.commit()
+    r = client.get("/api/health")
+    assert r.status_code == 503
+    assert r.json()["alert_job_healthy"] is False and r.json()["status"] == "alert_job_unhealthy"
+
+    with state.sessions() as session:
+        session.add(JobRun(job="tick", ok=True, started_at=datetime.now(timezone.utc) - timedelta(minutes=5)))
+        session.commit()
+    r = client.get("/api/health")
+    assert r.status_code == 200 and r.json()["alert_job_healthy"] is True
+    state.scheduler = None

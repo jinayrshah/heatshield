@@ -65,12 +65,12 @@ docs/              proposal, architecture, roadmap
 
 - **One process**: `uvicorn backend.main:app` serves the API under `/api` and the built web app. APScheduler runs the alert job in the same process every 30 minutes (minute 0 and 30, so half-hour timezones like IST work) and once at start-up.
 - **Forecast cache**: locations are rounded to 2 decimals (~1 km cell). One Open-Meteo call per cell per hour; the city map fetches all 24 ward centres in one multi-location call. If a refresh fails, the previous forecast is served and marked stale for up to 36 h.
-- **Database**: SQLite by default, Postgres via `DATABASE_URL`. Tables: users (cell, not coordinates), alerts (unique per user, kind, day and slot, so a re-run never double-sends), anonymous counters, job runs.
+- **Database**: SQLite by default, Postgres via `DATABASE_URL` (production). The schema is managed by Alembic migrations in `backend/migrations/`; the app runs `alembic upgrade head` on start, and a database made before migrations existed is adopted at the first revision. A test checks that the migrated schema equals the models, on SQLite and (in CI) Postgres. Tables: users (cell, not coordinates), alerts (unique per user, kind, day and slot, so a re-run never double-sends), anonymous counters, job runs.
 - **Accounts**: no password or phone number. Sign-up returns a random token kept on the device; only its SHA-256 hash is stored. Telegram is linked with a one-time code.
 - **Channels**: web inbox always; Telegram and WhatsApp switch on when their environment variables are set. A failed channel is recorded per alert and does not stop the others.
 - **Chat bot** (A2): `backend/conversation.py` is a channel-neutral core (input: channel, sender, text or location or button; output: messages with buttons). `backend/bot.py` is the Telegram adapter; updates arrive by webhook at `/api/telegram/webhook/{secret}` (secret also checked in Telegram's header) or, in development, by `python -m backend.bot poll`. Multi-step flow state lives in a `conversations` table (channel, sender, state, data, updated_at), expires after 30 minutes, and is deleted with the account. A Telegram chat id is unique across accounts.
 - **Data collection** (A4): `backend/collect.py` runs at minute 15 every hour in the same process. It stores METAR reports for VABB (Iowa Environmental Mesonet) in `observations` (raw row kept, quality flags, never deleted) and the next 48 hours of forecast for every station cell in `forecast_archive`. `python -m backend.collect backfill <from> <to>` loads the past, using Open-Meteo's Historical Forecast API for past forecasts. Each source is a separate `job_runs` entry; the operator is told after three failures in a row. `GET /api/stations` and the About page show the latest reading and its age. Data cards: `docs/data/`.
-- **Map**: MapLibre with OpenStreetMap raster tiles (no key). Ward polygons from DataMeet, simplified to ~40 m (29 KB).
+- **Map**: MapLibre with OpenFreeMap's hosted vector style (Positron; free, no key). If that style cannot be loaded, the map switches to OpenStreetMap raster tiles, which are not meant for production traffic and are only a fallback. Ward polygons from DataMeet, simplified to ~40 m (29 KB).
 
 ## Failure handling
 
@@ -84,4 +84,15 @@ docs/              proposal, architecture, roadmap
 
 A silent pipeline failure on a hot day is the worst outcome, so every job run
 is recorded and `/api/health` reports `alert_job_healthy: false` if there has
-been no successful run for 75 minutes. Point UptimeRobot (free) at it.
+been no successful run for 75 minutes, and then answers HTTP 503 so an outside
+monitor sees it. Point UptimeRobot (free) at it.
+
+## Deployment (A3)
+
+One small VM (Oracle Cloud Always Free) runs `docker-compose.yml`: the app
+image (multi-stage `Dockerfile`: Node builds the web app, Python serves it),
+Postgres 16 on a volume, a nightly `pg_dump` kept 14 days, and Caddy for
+automatic HTTPS on a free sslip.io or DuckDNS name. The app runs with exactly
+one uvicorn worker because the alert job lives in the web process. Updates go
+through `scripts/deploy.sh`, run by a manually triggered GitHub Action. Every
+step is in [`DEPLOY.md`](DEPLOY.md).

@@ -403,16 +403,19 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
 
         age_min = (datetime.now(timezone.utc) - aware(last_ok.started_at)).total_seconds() / 60 if last_ok else None
-        return {
-            "status": "ok",
+        # The job runs every 30 minutes; two missed runs in a row means something is wrong.
+        healthy = (age_min is not None and age_min < 75) if state.scheduler else None
+        body = {
+            "status": "ok" if healthy is not False else "alert_job_unhealthy",
             "scheduler": bool(state.scheduler),
             "last_run": aware(last.started_at).isoformat() if last else None,
             "last_run_ok": last.ok if last else None,
             "last_run_detail": last.detail if last else None,
             "minutes_since_ok_run": round(age_min, 1) if age_min is not None else None,
-            # The job runs every 30 minutes; two missed runs in a row means something is wrong.
-            "alert_job_healthy": (age_min is not None and age_min < 75) if state.scheduler else None,
+            "alert_job_healthy": healthy,
         }
+        # 503 lets an outside monitor (UptimeRobot) see a stuck alert job, not only a dead server.
+        return JSONResponse(body, status_code=503 if healthy is False else 200)
 
     # ------------------------------------------------------------- accounts
 

@@ -14,7 +14,8 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `conversation.py` | Chat core for any messaging app: sign-up, commands, settings, `/plan`, `/unwell`, `/stop`. State in the `conversations` table. |
 | `bot.py` | Telegram adapter: turns updates into core input and replies into Bot API calls; `poll`, `set-webhook` and `delete-webhook` commands. |
 | `accounts.py` | Account helpers shared by the API and the bot: new user, location (1 km cell), new-to-heat, delete everything. |
-| `db.py` | Users, alerts, chat conversations, stations, observations, forecast archive, anonymous counters, job runs (SQLite or Postgres). |
+| `db.py` | Users, alerts, chat conversations, stations, observations, forecast archive, anonymous counters, job runs (SQLite or Postgres). Runs the migrations on start. |
+| `migrations/` | Alembic migrations. After changing a model: `alembic revision --autogenerate -m "what changed"`, read the file it makes, then run the tests (`tests/test_migrations.py` fails if the migrations and models differ). |
 | `wards.py`, `data/` | Mumbai BMC ward boundaries and the recorded sample forecast. |
 | `content.py` | First-aid symptom flow, the "no warning signs" steps, emergency numbers. |
 

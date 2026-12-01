@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from pathlib import Path
 
 from sqlalchemy import (
     JSON,
@@ -17,6 +18,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     create_engine,
+    inspect,
     text,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
@@ -199,9 +201,38 @@ def make_engine(url: str):
     return create_engine(url, pool_pre_ping=True)
 
 
+MIGRATIONS = Path(__file__).resolve().parent / "migrations"
+# Databases made by create_all before migrations existed are adopted at the
+# newest revision whose tables they already have (checked newest first).
+BASELINES = [("0003", "conversations"), ("0002", "stations"), ("0001", "users")]
+
+
+def migrate(engine) -> None:
+    """Bring the database up to the newest migration (`alembic upgrade head`).
+
+    A database created before migrations existed (it has tables but no
+    alembic_version row) is stamped with the revision matching the tables it
+    has (see BASELINES), and then upgraded.
+    """
+    from alembic import command
+    from alembic.config import Config
+
+    cfg = Config()
+    cfg.set_main_option("script_location", str(MIGRATIONS))
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        names = set(inspect(conn).get_table_names())
+        if "alembic_version" not in names:
+            for revision, table in BASELINES:
+                if table in names:
+                    command.stamp(cfg, revision)
+                    break
+        command.upgrade(cfg, "head")
+
+
 def make_session_factory(url: str) -> sessionmaker[Session]:
     engine = make_engine(url)
-    Base.metadata.create_all(engine)
+    migrate(engine)
     return sessionmaker(engine, expire_on_commit=False)
 
 

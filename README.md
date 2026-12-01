@@ -23,7 +23,8 @@ matters enormously in humid coastal cities like Mumbai.
 | Web app: heat now, 7-day outlook, plan a job, Mumbai ward map, symptom check, water near me, sign-up and alerts inbox | ✅ done — see [`web/`](web/) |
 | Alert sending: web inbox, Telegram, WhatsApp Cloud API | ✅ senders done; needs bot token / Meta approval to go live |
 | Telegram bot (sign-up, commands, settings, first aid, delete) | ✅ done and tested offline; needs a BotFather token to go live (H1) |
-| Deployment, station data collection | ⏳ next — packages A3, A4 |
+| Deployment (Docker, Postgres, HTTPS, backups, monitoring) | 🟡 ready to run, waiting for a VM — see [`docs/DEPLOY.md`](docs/DEPLOY.md) |
+| Station data collection | ✅ collector built (VABB airport and forecast archive); starts collecting once deployed |
 | Street-level ML downscaling | ⏳ planned — see [`ml/`](ml/) |
 | Team mode, weekly summary, regional languages, SMS / voice | ⏳ planned |
 | Low-cost WBGT sensor nodes | ⏸ parked — see [`firmware/`](firmware/) |

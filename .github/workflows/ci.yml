@@ -5,6 +5,22 @@ on:
 jobs:
   python:
     runs-on: ubuntu-latest
+    # A real Postgres, so tests/test_migrations.py checks the migrations there too.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: heatshield
+          POSTGRES_PASSWORD: heatshield
+          POSTGRES_DB: heatshield_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U heatshield"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      HEATSHIELD_TEST_POSTGRES_URL: postgresql+psycopg://heatshield:heatshield@localhost:5432/heatshield_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

@@ -3,7 +3,7 @@ import * as maplibregl from 'maplibre-gl'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Prefs } from '../App'
 import { api, type City, type Level, type Stats } from '../api'
-import { BaseMap } from '../components/BaseMap'
+import { BaseMap, firstLabelLayer, LABEL_FONT } from '../components/BaseMap'
 import { WorkloadSelect } from '../components/Controls'
 import { Card, ErrorBox, Legend, LevelIcon, Loading, RiskBadge } from '../components/ui'
 import { ago, clock, dayName, dayOf, LEVEL_LABEL, LEVELS, useLoad, workRest } from '../lib'
@@ -89,22 +89,26 @@ function CityView({ city, shapes }: { city: City; shapes: GeoJSON.FeatureCollect
   const onReady = (map: MLMap) => {
     mapRef.current = map
     map.addSource('wards', { type: 'geojson', data })
+    // Fills and outlines go under the base map's place names; ward codes go on top.
+    const below = firstLabelLayer(map)
     map.addLayer({
       id: 'wards-fill',
       type: 'fill',
       source: 'wards',
       paint: { 'fill-color': ['match', ['get', 'level'], 'caution', FILL.caution, 'high', FILL.high, 'extreme', FILL.extreme, FILL.safe], 'fill-opacity': 0.7 },
-    })
-    map.addLayer({ id: 'wards-line', type: 'line', source: 'wards', paint: { 'line-color': '#ffffff', 'line-width': 1.5 } })
-    map.addLayer({ id: 'wards-focus', type: 'line', source: 'wards', filter: ['==', ['get', 'focus'], true], paint: { 'line-color': '#2b1d14', 'line-width': 2.5, 'line-dasharray': [2, 1] } })
-    map.addLayer({ id: 'wards-selected', type: 'line', source: 'wards', filter: ['==', ['get', 'ward'], ''], paint: { 'line-color': '#2b1d14', 'line-width': 4 } })
-    map.addLayer({
-      id: 'wards-label',
-      type: 'symbol',
-      source: 'wards',
-      layout: { 'text-field': ['get', 'ward'], 'text-size': 12, 'text-font': ['Open Sans Bold'] },
-      paint: { 'text-color': '#2b1d14', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
-    })
+    }, below)
+    map.addLayer({ id: 'wards-line', type: 'line', source: 'wards', paint: { 'line-color': '#ffffff', 'line-width': 1.5 } }, below)
+    map.addLayer({ id: 'wards-focus', type: 'line', source: 'wards', filter: ['==', ['get', 'focus'], true], paint: { 'line-color': '#2b1d14', 'line-width': 2.5, 'line-dasharray': [2, 1] } }, below)
+    map.addLayer({ id: 'wards-selected', type: 'line', source: 'wards', filter: ['==', ['get', 'ward'], ''], paint: { 'line-color': '#2b1d14', 'line-width': 4 } }, below)
+    if (map.getStyle().glyphs) {
+      map.addLayer({
+        id: 'wards-label',
+        type: 'symbol',
+        source: 'wards',
+        layout: { 'text-field': ['get', 'ward'], 'text-size': 12, 'text-font': LABEL_FONT },
+        paint: { 'text-color': '#2b1d14', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
+      })
+    }
     const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, offset: 8 })
     map.on('mousemove', 'wards-fill', (e: MapLayerMouseEvent) => {
       const p = e.features?.[0]?.properties

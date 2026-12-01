@@ -78,8 +78,8 @@ Decision: **all features below are in scope.** Tiers only set build order (phase
 | Weather data | Open-Meteo, satellite data via Google Earth Engine | Free |
 | Telegram bot | Telegram Bot API | Free |
 | WhatsApp | Meta Cloud API free allowance for testing | Free–low |
-| Hosting | Free tier (Render / Fly.io / Oracle Cloud always-free VM) | Free |
-| Database | Postgres + PostGIS free tier (Supabase / Neon) or on the VM | Free |
+| Hosting | Oracle Cloud always-free VM (Google Cloud `e2-micro` as backup), see `DEPLOY.md` | Free |
+| Database | Postgres 16 on the same VM (PostGIS added only when C3 needs it) | Free |
 | Domain (optional) | `.in` or `.com` | ₹700–1,000 / year |
 | AI answers (optional) | Small model, capped usage | ₹0–500 |
 
@@ -128,7 +128,9 @@ Decisions taken while building (change here if you disagree):
 | Warm night | Coolest hour from 22:00 to 06:00 at or above 28 °C (configurable) |
 | Peak reminder | At most one per risk level per day, only inside the user's working hours |
 | Morning alert | From 06:00 local; catches up until 09:59 if a run was missed |
-| Map tiles | OpenStreetMap raster tiles; move to a hosted free tier if traffic grows |
+| Map tiles (A3) | OpenFreeMap hosted vector style (Positron), free with no key; OpenStreetMap raster tiles only as a fallback when it is unreachable |
+| Hosting (A3) | One Oracle Cloud Always Free VM running Docker Compose: app, Postgres 16, nightly backups (14 days), Caddy HTTPS. Free name from sslip.io (no account) or DuckDNS. Exactly one app worker |
+| Schema changes (A3) | Alembic migrations, applied automatically when the app starts |
 | Telegram sign-up | Possible inside the chat, no website needed. The account gets a web token like any other, but it is not shown in the chat (chat history is not a safe place for it); opening a bot-made account on the web comes later |
 | Chat location | A shared pin is reduced to the 1 km forecast cell before anything is stored, even in the unfinished-flow state |
 | Safety wording review | The doctor review pack is generated from the app's own text (`python -m scripts.review_pack`); a test fails if the text changes without rebuilding it, so changed wording goes back to the reviewer |
