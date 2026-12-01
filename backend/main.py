@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import hashlib
+import hmac
 import logging
 import re
 import secrets
@@ -15,7 +15,8 @@ from typing import Annotated, Literal
 from zoneinfo import ZoneInfo
 
 import requests
-from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
@@ -25,9 +26,11 @@ from sqlalchemy.orm import Session
 from heatshield import __version__
 from heatshield.forecast import ForecastError
 
-from . import wards
+from . import accounts, wards
+from .bot import TelegramAPI, handle_update
 from .config import Settings, get_settings
 from .content import EMERGENCY_NUMBERS, SYMPTOM_FLOW
+from .conversation import Conversation
 from .db import Alert, Counter, JobRun, User, make_session_factory
 from .jobs import run_tick, user_view
 from .messaging import build_channels, dispatch, render_morning
@@ -54,9 +57,35 @@ class State:
         )
         self.sessions = make_session_factory(settings.database_url)
         self.channels = build_channels(settings)
+        self.conversation = Conversation(self.sessions, self.store, settings, geocode=self.geocode)
+        self.telegram_api = TelegramAPI(settings.telegram_bot_token) if settings.telegram_ready else None
         self.scheduler = None
         self._ttl_cache: dict[str, tuple[float, object]] = {}
         self._ttl_lock = threading.Lock()
+
+    def geocode(self, q: str) -> list[dict]:
+        """Mumbai ward areas first, then Open-Meteo place search (cached a day)."""
+        results, _ = self.geocode_with_status(q)
+        return results
+
+    def geocode_with_status(self, q: str) -> tuple[list[dict], bool]:
+        results = wards.search(q)[:5]
+
+        def remote():
+            try:
+                resp = requests.get(GEOCODE_URL, params={"name": q, "count": 6, "language": "en", "format": "json"}, timeout=8)
+                resp.raise_for_status()
+                return resp.json().get("results") or []
+            except (requests.RequestException, ValueError):
+                return None
+
+        places = self.cached(f"geo:{q.lower()}", 86400, remote)
+        if places is None:
+            self._ttl_cache.pop(f"geo:{q.lower()}", None)  # do not remember a failure
+        for p in places or []:
+            parts = [p.get("name"), p.get("admin1"), p.get("country")]
+            results.append({"label": ", ".join(x for x in parts if x), "lat": p["latitude"], "lon": p["longitude"]})
+        return results[:8], places is not None
 
     def cached(self, key: str, ttl_s: float, make):
         with self._ttl_lock:
@@ -107,10 +136,6 @@ class SettingsPatch(BaseModel):
     whatsapp_number: str | None = Field(default=None, max_length=20)
 
     _phone = field_validator("whatsapp_number")(SignUp._phone.__func__)
-
-
-def _hash(token: str) -> str:
-    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def _meta(fc: LocationForecast) -> dict:
@@ -172,7 +197,7 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
 
     def current_user(authorization: Annotated[str, Header()] = "", session: Session = Depends(db)) -> User:
         token = authorization.removeprefix("Bearer ").strip()
-        user = session.scalar(select(User).where(User.token_hash == _hash(token))) if token else None
+        user = session.scalar(select(User).where(User.token_hash == accounts.hash_token(token))) if token else None
         if user is None:
             raise HTTPException(401, "Sign up or sign in again on this device.")
         return user
@@ -302,23 +327,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
 
     @app.get("/api/geocode")
     def geocode(q: Annotated[str, Query(min_length=2, max_length=80)]):
-        results = wards.search(q)[:5]
-
-        def remote():
-            try:
-                resp = requests.get(GEOCODE_URL, params={"name": q, "count": 6, "language": "en", "format": "json"}, timeout=8)
-                resp.raise_for_status()
-                return resp.json().get("results") or []
-            except (requests.RequestException, ValueError):
-                return None
-
-        places = state.cached(f"geo:{q.lower()}", 86400, remote)
-        if places is None:
-            state._ttl_cache.pop(f"geo:{q.lower()}", None)  # do not remember a failure
-        for p in places or []:
-            parts = [p.get("name"), p.get("admin1"), p.get("country")]
-            results.append({"label": ", ".join(x for x in parts if x), "lat": p["latitude"], "lon": p["longitude"]})
-        return {"results": results[:8], "remote_ok": places is not None}
+        results, remote_ok = state.geocode_with_status(q)
+        return {"results": results, "remote_ok": remote_ok}
 
     @app.get("/api/water")
     def water(lat: Lat, lon: Lon, radius_m: Annotated[int, Query(ge=200, le=3000)] = 1500):
@@ -396,20 +406,10 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
     # ------------------------------------------------------------- accounts
 
     def apply_location(user: User, lat: float, lon: float, label: str | None) -> None:
-        fc = forecast_for(lat, lon)  # validates the place has a forecast and gives its timezone
-        user.cell_lat, user.cell_lon, user.tz = fc.lat, fc.lon, fc.tz
-        if label is not None:
-            user.area_label = label.strip()
-        if not user.area_label:
-            ward = wards.ward_at(fc.lat, fc.lon)
-            user.area_label = f"{ward['areas']} ({ward['ward']} ward)" if ward else f"{fc.lat:.2f}, {fc.lon:.2f}"
+        # Validates the place has a forecast and gives its timezone.
+        accounts.apply_location(user, forecast_for(lat, lon), label)
 
-    def set_new_to_heat(user: User, new: bool) -> None:
-        today = datetime.now(ZoneInfo(user.tz)).date()
-        if new and user.acclimatised_on(today):
-            user.new_to_heat_until = today + timedelta(days=13)  # 14 days including today
-        elif not new:
-            user.new_to_heat_until = None
+    set_new_to_heat = accounts.set_new_to_heat
 
     def check_hours(start: int, end: int) -> None:
         if end <= start:
@@ -418,17 +418,13 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
     @app.post("/api/users", status_code=201)
     def sign_up(body: SignUp, session: Session = Depends(db)):
         check_hours(body.work_start, body.work_end)
-        token = secrets.token_urlsafe(32)
-        user = User(
-            token_hash=_hash(token),
+        user, token = accounts.new_user(
             name=body.name.strip(),
             workload=body.workload,
             work_start=body.work_start,
             work_end=body.work_end,
             whatsapp_number=body.whatsapp_number,
             telegram_link_code=secrets.token_urlsafe(12),
-            cell_lat=0.0,
-            cell_lon=0.0,
         )
         apply_location(user, body.lat, body.lon, body.area_label)
         set_new_to_heat(user, body.new_to_heat)
@@ -460,9 +456,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
 
     @app.delete("/api/me", status_code=204)
     def delete_me(user: User = Depends(current_user), session: Session = Depends(db)):
-        """Delete the account and every alert stored for it."""
-        session.delete(user)
-        session.commit()
+        """Delete the account, every alert stored for it, and any chat state."""
+        accounts.delete_account(session, user)
 
     @app.get("/api/me/today")
     def my_today(user: User = Depends(current_user)):
@@ -508,6 +503,35 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         slot = datetime.now(timezone.utc).strftime("%H%M%S%f")
         alert = dispatch(session, state.channels, user, "test", today, slot, day["level"], title, body)
         return {"id": alert.id, "deliveries": alert.deliveries}
+
+    # ------------------------------------------------------------- Telegram
+
+    @app.post("/api/telegram/webhook/{secret}", include_in_schema=False)
+    async def telegram_webhook(
+        secret: str,
+        request: Request,
+        x_telegram_bot_api_secret_token: Annotated[str, Header()] = "",
+    ):
+        expected = settings.telegram_webhook_secret
+        if (
+            not expected
+            or state.telegram_api is None
+            or not hmac.compare_digest(secret.encode(), expected.encode())
+            or not hmac.compare_digest(x_telegram_bot_api_secret_token.encode(), expected.encode())
+        ):
+            raise HTTPException(404)
+        try:
+            update = await request.json()
+        except ValueError:
+            raise HTTPException(400)
+        try:
+            # Sync work (database, forecast, sending) runs in a worker thread.
+            await run_in_threadpool(handle_update, state.conversation, state.telegram_api, update)
+        except Exception as exc:
+            # Answer 200 anyway: Telegram would otherwise resend the same update.
+            # Log only the error type: messages can hold chat ids or locations.
+            log.error("telegram update failed: %s", type(exc).__name__)
+        return {"ok": True}
 
     # ------------------------------------------------------------- web app
 

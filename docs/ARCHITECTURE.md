@@ -59,6 +59,7 @@ docs/              proposal, architecture, roadmap
 | Storage | PostgreSQL + PostGIS | Spatial queries on grid cells |
 | Location privacy | Store grid cell id, not coordinates | Minimises personal data |
 | Messaging | Channel adapters behind one interface | Swap WhatsApp/SMS/voice providers freely |
+| Chat bot | One conversation core, thin adapters per app; plain HTTPS to the Bot API, no bot library | WhatsApp (B1) reuses the same flows and wording; fewer dependencies |
 
 ## As built (2026-11-14)
 
@@ -67,6 +68,7 @@ docs/              proposal, architecture, roadmap
 - **Database**: SQLite by default, Postgres via `DATABASE_URL`. Tables: users (cell, not coordinates), alerts (unique per user, kind, day and slot, so a re-run never double-sends), anonymous counters, job runs.
 - **Accounts**: no password or phone number. Sign-up returns a random token kept on the device; only its SHA-256 hash is stored. Telegram is linked with a one-time code.
 - **Channels**: web inbox always; Telegram and WhatsApp switch on when their environment variables are set. A failed channel is recorded per alert and does not stop the others.
+- **Chat bot** (A2): `backend/conversation.py` is a channel-neutral core (input: channel, sender, text or location or button; output: messages with buttons). `backend/bot.py` is the Telegram adapter; updates arrive by webhook at `/api/telegram/webhook/{secret}` (secret also checked in Telegram's header) or, in development, by `python -m backend.bot poll`. Multi-step flow state lives in a `conversations` table (channel, sender, state, data, updated_at), expires after 30 minutes, and is deleted with the account. A Telegram chat id is unique across accounts.
 - **Map**: MapLibre with OpenStreetMap raster tiles (no key). Ward polygons from DataMeet, simplified to ~40 m (29 KB).
 
 ## Failure handling

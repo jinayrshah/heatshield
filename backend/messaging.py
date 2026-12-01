@@ -96,6 +96,69 @@ def render_warm_night(user: User, day: dict) -> tuple[str, str]:
     return title, body
 
 
+def level_word(level: str) -> str:
+    return LEVEL_INFO[level]["label"].upper()
+
+
+def render_now(user: User, row: dict | None, stale: bool) -> str:
+    if row is None:
+        return "No forecast for this hour yet. Try again in a few minutes."
+    plan = f"{row['work_min']} min work, {row['rest_min']} min rest this hour." if row["work_min"] else "Stop this work for now."
+    lines = [
+        f"Heat risk now: {level_word(row['level'])}",
+        f"{user.area_label or 'Your area'}: heat stress (WBGT) {row['wbgt_c']:.1f} °C, limit for your work {row['limit_c']:.1f} °C.",
+        plan,
+        LEVEL_INFO[row["level"]]["advice"],
+    ]
+    if stale:
+        lines.append("Based on an earlier forecast: the latest update could not be fetched.")
+    lines.append(DISCLAIMER)
+    return "\n".join(lines)
+
+
+def render_outlook(user: User, days: list[dict]) -> str:
+    lines = [f"Next {len(days)} days, {user.area_label or 'your area'}:"]
+    for d in days:
+        label = date.fromisoformat(d["date"]).strftime("%a %d %b")
+        extra = ""
+        if d["dangerous"]:
+            extra = f", dangerous {_range_text(d['dangerous'])}"
+        lines.append(f"{label}: {level_word(d['level'])}, peak {d['peak_wbgt_c']:.1f} °C at {_clock(d['peak_time'])}{extra}")
+    lines.append("Send /today for work and rest times.")
+    return "\n".join(lines)
+
+
+def render_plan(windows: list[dict], duration_h: int, day: date) -> str:
+    when = day.strftime("%a %d %b")
+    if not windows:
+        return f"There is no {duration_h}-hour slot between 06:00 and 20:00 on {when} in the forecast."
+    lines = [f"Best times for a {duration_h}-hour job on {when}:"]
+    for i, w in enumerate(windows, start=1):
+        work = f"{w['work_min']} of {w['total_min']} min can be work"
+        lines.append(f"{i}. {_clock(w['start'])} to {_end_clock(w['end'])}: {level_word(w['level'])}, {work}")
+    lines.append("Take the rest minutes in shade.")
+    return "\n".join(lines)
+
+
+def render_settings(user: User, today: date) -> str:
+    alerts = [
+        name
+        for name, on in (("morning", user.morning_alerts), ("peak", user.peak_reminders), ("warm night", user.warm_night_alerts))
+        if on
+    ]
+    new = user.acclimatised_on(today) is False
+    return "\n".join(
+        [
+            "Your settings:",
+            f"Place: {user.area_label}",
+            f"Work: {WORKLOAD_INFO[user.workload]['label'].lower()}",
+            f"Hours: {user.work_start:02d}:00 to {user.work_end:02d}:00",
+            f"New to the heat: {'yes, until ' + user.new_to_heat_until.strftime('%d %b') if new else 'no'}",
+            f"Alerts: {', '.join(alerts) if alerts else 'none'}{' (paused)' if user.paused else ''}",
+        ]
+    )
+
+
 class Channel(Protocol):
     name: str
 
@@ -256,6 +319,10 @@ def link_telegram(session: Session, code: str, chat_id: str) -> User | None:
     user = session.scalar(select(User).where(User.telegram_link_code == code))
     if user is None:
         return None
+    # A chat belongs to one account: move it off any account it was on before.
+    for other in session.scalars(select(User).where(User.telegram_chat_id == str(chat_id), User.id != user.id)):
+        other.telegram_chat_id = ""
+    session.flush()
     user.telegram_chat_id = str(chat_id)
     user.telegram_link_code = ""
     session.commit()

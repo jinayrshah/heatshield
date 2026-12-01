@@ -25,7 +25,7 @@ labelled *unverified* in the PR, the docs and the report.
 | WBGT physics (Liljegren), risk engine (NIOSH / ISO 7243), CLI | Done, tested |
 | Backend API, forecast cache, accounts, alert job, web / Telegram / WhatsApp senders | Done, tested (66 tests, CI green) |
 | Web app: heat now, outlook, plan a job, ward map, symptom check, water near me, alerts | Done |
-| Telegram bot (conversation, commands) | **Not in the repo.** An earlier attempt was never pushed. Package A2 |
+| Telegram bot (conversation, commands) | Built in A2 (Dec 2026), tested offline; live test needs H1 |
 | Deployment | Not started. Package A3 |
 | Station data collection | Not started, and it cannot be fully back-filled. Package A4, start first |
 | WhatsApp live, team mode, accuracy page, ML model, pilot | Not started |
@@ -35,7 +35,7 @@ labelled *unverified* in the PR, the docs and the report.
 | # | Problem | Handled in |
 |---|---|---|
 | 1 | **WBGT jumps in near-calm wind.** Same air (33.6 °C, 29 % humidity, strong sun) gives 27.6 °C at 3 m/s wind but 36.2 °C at the 0.13 m/s floor. The reference tests only went down to 0.38 m/s at night. *Checked in A1 (1 Dec 2026):* Liljegren's own C code gives the same values (36.17 °C at 0.13 m/s), so this is how the model behaves, not a bug, and it errs towards more warnings. What we did differently was the 10 m to 2 m wind step (a fixed exponent of 0.25); it now follows Liljegren. Whether calm forecasts are realistic for Mumbai streets can only be settled by measurement (R3). | A1 |
-| 2 | The Telegram bot does not exist in the repo, so "Connect Telegram" has nothing to connect to. | A2 |
+| 2 | The Telegram bot does not exist in the repo, so "Connect Telegram" has nothing to connect to. *Fixed in A2.* | A2 |
 | 3 | Tables are created with `create_all`; there are no migrations, so any schema change after launch loses or breaks data. | A3 |
 | 4 | No rate limiting, security headers, privacy page or consent record. Fine for a demo, not for public users. | A5 |
 | 5 | The alert job runs inside the web process, so the service must run with exactly one worker or alerts are sent twice. (The unique key on alerts prevents duplicates in the database, but two workers still race.) | A3 |
@@ -86,7 +86,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | Package | Title | Needs | Status |
 |---|---|---|---|
 | A1 | Fix and validate WBGT in low wind | — | ☑ |
-| A2 | Telegram bot | H1 | ☐ |
+| A2 | Telegram bot | H1 | ☑ (live test waits on H1) |
 | A3 | Deploy with migrations and monitoring | H3, A2 preferred | ☐ |
 | A4 | Station and forecast data collector | H4 (partly) | ☐ |
 | A5 | Public-launch hardening and privacy | A3 | ☐ |

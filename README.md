@@ -22,7 +22,7 @@ matters enormously in humid coastal cities like Mumbai.
 | API, database, alert job (morning, peak, warm night), heartbeat | ✅ done — see [`backend/`](backend/) |
 | Web app: heat now, 7-day outlook, plan a job, Mumbai ward map, symptom check, water near me, sign-up and alerts inbox | ✅ done — see [`web/`](web/) |
 | Alert sending: web inbox, Telegram, WhatsApp Cloud API | ✅ senders done; needs bot token / Meta approval to go live |
-| Telegram bot conversation (sign-up, commands) | ⏳ next — roadmap package A2 |
+| Telegram bot (sign-up, commands, settings, first aid, delete) | ✅ done and tested offline; needs a BotFather token to go live (H1) |
 | Deployment, station data collection | ⏳ next — packages A3, A4 |
 | Street-level ML downscaling | ⏳ planned — see [`ml/`](ml/) |
 | Team mode, weekly summary, regional languages, SMS / voice | ⏳ planned |
@@ -59,6 +59,35 @@ CLI options: `--work light|moderate|heavy|very_heavy`, `--days 1-7`,
 Example output columns: local time, air temp, humidity, solar radiation,
 globe temp, natural wet-bulb, **WBGT**, risk level, and minutes of work vs rest
 per hour.
+
+## Telegram bot
+
+1. In Telegram, open a chat with **@BotFather** and send `/newbot`. Give it a
+   display name (for example "HeatShield Mumbai") and a username that ends in
+   `bot`. BotFather replies with a **token**. Keep it secret: anyone with it
+   can control the bot. Do not paste it into chats, issues or code.
+2. Put the token and username in your `.env` (see [`.env.example`](.env.example)):
+   `TELEGRAM_BOT_TOKEN=...` and `TELEGRAM_BOT_USERNAME=...` (without the `@`).
+3. **On your laptop**, run the server and, in a second terminal, the poller:
+
+   ```bash
+   uvicorn backend.main:app --reload
+   python -m backend.bot poll        # Ctrl+C to stop
+   ```
+
+   Then message your bot `/start`.
+4. **On the server** (HTTPS needed), set a random `TELEGRAM_WEBHOOK_SECRET`
+   and register the webhook once:
+
+   ```bash
+   python -m backend.bot set-webhook https://your-domain.example
+   ```
+
+   This also sets the command menu. `python -m backend.bot delete-webhook`
+   undoes it (polling does this for you).
+
+The bot only answers private chats. What it says, and how sign-up, `/plan`,
+`/unwell` and `/stop` work, is described in [`backend/README.md`](backend/README.md).
 
 ## How the numbers are made
 
