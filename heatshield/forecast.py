@@ -97,7 +97,7 @@ def compute_hourly_wbgt(payload: dict, city: City) -> list[HourlyWBGT]:
         cza = cos_zenith(t_utc - timedelta(minutes=30), city.lat, city.lon)
         solar = max(row["shortwave_radiation"], 0.0)
         fdir = row["direct_radiation"] / solar if solar > 0 else 0.0
-        wind2 = wind_10m_to_2m(row["wind_speed_10m"])
+        wind2 = wind_10m_to_2m(row["wind_speed_10m"], solar, cza)
         r = outdoor_wbgt(
             air_c=row["temperature_2m"],
             rh_pct=min(max(row["relative_humidity_2m"], 0.0), 100.0),

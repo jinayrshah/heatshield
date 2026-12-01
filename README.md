@@ -16,7 +16,7 @@ matters enormously in humid coastal cities like Mumbai.
 
 | Part | State |
 |---|---|
-| WBGT physics engine (Liljegren 2008) | ✅ done, validated against ECMWF `thermofeel` to ±0.01 °C |
+| WBGT physics engine (Liljegren 2008) | ✅ done. Globe, wet bulb and WBGT match Liljegren's own C code within 0.02 °C on 21 cases, including calm wind (0.13 m/s) in strong sun; the 10 m to 2 m wind step matches ECMWF `thermofeel` 2.3.0 exactly, and WBGT on 1008 recorded Mumbai hours matches it within 0.021 °C. See [`tests/reference/`](tests/reference/). Not yet compared with a real WBGT meter (roadmap R3). |
 | Risk engine (NIOSH / ISO 7243 limits, work/rest) | ✅ done |
 | Open-Meteo forecast → hourly WBGT CLI | ✅ done |
 | API, database, alert job (morning, peak, warm night), heartbeat | ✅ done — see [`backend/`](backend/) |

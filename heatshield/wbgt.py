@@ -40,7 +40,10 @@ WICK_ALBEDO = 0.4
 SURFACE_EMISSIVITY = 0.999
 SURFACE_ALBEDO = 0.45
 
-MIN_WIND = 0.13  # m/s, floor used by Liljegren to avoid a zero convective term
+# m/s. Liljegren's wbgt.c MIN_SPEED: floor on the 2 m wind in the convection
+# terms and in est_wind_speed. thermofeel 2.3.0 uses the same value. Checked
+# against the compiled C code down to this floor (tests/reference/README.md).
+MIN_WIND = 0.13
 MIN_COS_ZENITH = 0.0174  # ~89 deg; below this treat all radiation as diffuse
 
 
@@ -217,6 +220,70 @@ def outdoor_wbgt(
     )
 
 
-def wind_10m_to_2m(wind_10m: float, exponent: float = 0.25) -> float:
-    """Reduce a 10 m wind to 2 m with a power law (urban-ish roughness)."""
-    return wind_10m * (2.0 / 10.0) ** exponent
+# --- 10 m -> 2 m wind ---------------------------------------------------------
+# Forecasts give wind at 10 m; the globe and wick sit at about 2 m. We follow
+# Liljegren's reference code (wbgt.c, functions stab_srdt and est_wind_speed,
+# Argonne 2008; R wrapper github.com/mdljts/wbgt) and ECMWF thermofeel 2.3.0
+# (liljegren.wind_speed_2m), which do the same thing:
+#   1. pick a Pasquill-Gifford stability class (1 = A, very unstable ... 6 = F)
+#      from solar radiation and 10 m wind by day, or 10 m wind by night
+#      (solar radiation / delta-T "SRDT" method; wbgt.c cites US EPA
+#      "EPA-454/5-99-005, 2000, section 6.2.5");
+#   2. scale with a power law u2 = u10 * (2/10) ** p, using the urban exponent p
+#      for that class (same source, as tabulated in wbgt.c);
+#   3. floor the result at MIN_WIND (0.13 m/s, wbgt.c MIN_SPEED).
+# At night the SRDT method also uses the vertical temperature gradient, which we
+# do not have. For urban terrain it does not matter: classes E and F, the only
+# night classes reachable at low wind, share the exponent 0.30. Like thermofeel,
+# we use column E/"dT < 0" for night.
+# Urban exponents for stability classes A..F (wbgt.c urban_exp).
+URBAN_WIND_EXPONENT = (0.15, 0.15, 0.20, 0.25, 0.30, 0.30)
+# Stability class lookup, rows = wind category, columns = radiation category
+# (day: solar >= 925, >= 675, >= 175, < 175 W/m2; unused; night dT < 0, dT >= 0).
+# Copied from wbgt.c stab_srdt, lsrdt[6][8].
+_SRDT_TABLE = (
+    (1, 1, 2, 4, 0, 5, 6, 0),
+    (1, 2, 3, 4, 0, 5, 6, 0),
+    (2, 2, 3, 4, 0, 4, 4, 0),
+    (3, 3, 4, 4, 0, 0, 0, 0),
+    (3, 4, 4, 4, 0, 0, 0, 0),
+    (0, 0, 0, 0, 0, 0, 0, 0),
+)
+
+
+def stability_class(wind_10m: float, solar_wm2: float, cos_zenith: float) -> int:
+    """Pasquill-Gifford stability class 1..6 (A..F) by the SRDT method (wbgt.c stab_srdt)."""
+    if cos_zenith > 0:
+        if solar_wm2 >= 925.0:
+            col = 0
+        elif solar_wm2 >= 675.0:
+            col = 1
+        elif solar_wm2 >= 175.0:
+            col = 2
+        else:
+            col = 3
+        if wind_10m >= 6.0:
+            row = 4
+        elif wind_10m >= 5.0:
+            row = 3
+        elif wind_10m >= 3.0:
+            row = 2
+        elif wind_10m >= 2.0:
+            row = 1
+        else:
+            row = 0
+    else:
+        col = 5
+        if wind_10m >= 2.5:
+            row = 2
+        elif wind_10m >= 2.0:
+            row = 1
+        else:
+            row = 0
+    return _SRDT_TABLE[row][col]
+
+
+def wind_10m_to_2m(wind_10m: float, solar_wm2: float = 0.0, cos_zenith: float = 0.0) -> float:
+    """Estimate the 2 m wind from a 10 m wind, as Liljegren's est_wind_speed does (urban)."""
+    exponent = URBAN_WIND_EXPONENT[stability_class(wind_10m, solar_wm2, cos_zenith) - 1]
+    return max(max(wind_10m, 0.0) * (2.0 / 10.0) ** exponent, MIN_WIND)

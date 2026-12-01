@@ -34,7 +34,7 @@ labelled *unverified* in the PR, the docs and the report.
 
 | # | Problem | Handled in |
 |---|---|---|
-| 1 | **WBGT jumps in near-calm wind.** Same air (33.6 °C, 29 % humidity, strong sun) gives 27.6 °C at 3 m/s wind but 36.2 °C at the 0.13 m/s floor. Forecast winds often drop near zero, so real users would see false "Extreme" hours. The reference tests only go down to 0.38 m/s at night. | A1 |
+| 1 | **WBGT jumps in near-calm wind.** Same air (33.6 °C, 29 % humidity, strong sun) gives 27.6 °C at 3 m/s wind but 36.2 °C at the 0.13 m/s floor. The reference tests only went down to 0.38 m/s at night. *Checked in A1 (1 Dec 2026):* Liljegren's own C code gives the same values (36.17 °C at 0.13 m/s), so this is how the model behaves, not a bug, and it errs towards more warnings. What we did differently was the 10 m to 2 m wind step (a fixed exponent of 0.25); it now follows Liljegren. Whether calm forecasts are realistic for Mumbai streets can only be settled by measurement (R3). | A1 |
 | 2 | The Telegram bot does not exist in the repo, so "Connect Telegram" has nothing to connect to. | A2 |
 | 3 | Tables are created with `create_all`; there are no migrations, so any schema change after launch loses or breaks data. | A3 |
 | 4 | No rate limiting, security headers, privacy page or consent record. Fine for a demo, not for public users. | A5 |
@@ -85,7 +85,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 
 | Package | Title | Needs | Status |
 |---|---|---|---|
-| A1 | Fix and validate WBGT in low wind | — | ☐ |
+| A1 | Fix and validate WBGT in low wind | — | ☑ |
 | A2 | Telegram bot | H1 | ☐ |
 | A3 | Deploy with migrations and monitoring | H3, A2 preferred | ☐ |
 | A4 | Station and forecast data collector | H4 (partly) | ☐ |
@@ -343,7 +343,7 @@ Build in this order and stop when time runs out; each is its own PR.
 
 ### R3 — Ground-truth WBGT measurement
 
-**Why:** it is the only direct check that the numbers are right. The low-wind error in A1 is the kind of fault only a measurement settles.
+**Why:** it is the only direct check that the numbers are right. Whether calm-wind forecasts in A1 match Mumbai streets is the kind of question only a measurement settles.
 
 - Preferred: a borrowed calibrated ISO 7243 meter (H13), logged every 10 to 15 minutes in an open, sunny spot on campus, with notes on shade and surface.
 - Otherwise: build **one** sensor node (un-parks part of `firmware/`) and log to the backend over HTTPS. Parts, about ₹2,000: ESP32 board, SHT31 air temperature and humidity sensor in a radiation shield, DS18B20 probe inside a matte-black globe, battery or USB power, enclosure. Use a globe of known size: 150 mm as in ISO 7243, or 50.8 mm (2 inch), which is what `heatshield/wbgt.py` models. A different size reads differently, so record it and correct for it. Add a natural wet bulb if feasible; otherwise compute it from the measurements and say so.
