@@ -67,6 +67,7 @@ docs/              proposal, architecture, roadmap
 - **Database**: SQLite by default, Postgres via `DATABASE_URL`. Tables: users (cell, not coordinates), alerts (unique per user, kind, day and slot, so a re-run never double-sends), anonymous counters, job runs.
 - **Accounts**: no password or phone number. Sign-up returns a random token kept on the device; only its SHA-256 hash is stored. Telegram is linked with a one-time code.
 - **Channels**: web inbox always; Telegram and WhatsApp switch on when their environment variables are set. A failed channel is recorded per alert and does not stop the others.
+- **Data collection** (A4): `backend/collect.py` runs at minute 15 every hour in the same process. It stores METAR reports for VABB (Iowa Environmental Mesonet) in `observations` (raw row kept, quality flags, never deleted) and the next 48 hours of forecast for every station cell in `forecast_archive`. `python -m backend.collect backfill <from> <to>` loads the past, using Open-Meteo's Historical Forecast API for past forecasts. Each source is a separate `job_runs` entry; the operator is told after three failures in a row. `GET /api/stations` and the About page show the latest reading and its age. Data cards: `docs/data/`.
 - **Map**: MapLibre with OpenStreetMap raster tiles (no key). Ward polygons from DataMeet, simplified to ~40 m (29 KB).
 
 ## Failure handling

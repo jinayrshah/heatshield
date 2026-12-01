@@ -8,9 +8,10 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `main.py` | API routes (`/api/...`) and the web app. Interactive docs at `/api/docs`. |
 | `weather.py` | Open-Meteo client for any location, ~1 km cell cache, stale fallback, offline sample. |
 | `service.py` | Hourly rows, day summaries (dangerous hours, warm nights) and "plan a job". |
+| `collect.py` | Hourly station observations (VABB METAR via IEM) and forecast archive, quality flags, back-fill. |
 | `jobs.py` | Alert job every 30 min: 06:00 morning alert, peak reminders, warm-night alert, heartbeat. |
 | `messaging.py` | Alert text, and the web, Telegram and WhatsApp channels. |
-| `db.py` | Users, alerts, anonymous counters, job runs (SQLite or Postgres). |
+| `db.py` | Users, alerts, stations, observations, forecast archive, anonymous counters, job runs (SQLite or Postgres). |
 | `wards.py`, `data/` | Mumbai BMC ward boundaries and the recorded sample forecast. |
 | `content.py` | First-aid symptom flow and emergency numbers. |
 
@@ -26,6 +27,7 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `POST /api/users` | Sign up; returns a device token (no password) |
 | `GET/PATCH/DELETE /api/me` | Settings, pause, delete all data |
 | `GET /api/me/alerts`, `POST /api/me/alerts/preview` | Inbox; send today's alert now |
+| `GET /api/stations` | Collected weather stations with their latest reading and its age |
 | `GET /api/stats`, `GET /api/health` | Anonymous totals; alert-job heartbeat |
 
 ## Telegram linking

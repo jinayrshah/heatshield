@@ -19,6 +19,7 @@ class Settings:
     database_url: str
     sample_data: bool
     scheduler_enabled: bool
+    collect_enabled: bool
     cache_ttl_s: int
     warm_night_c: float
     telegram_bot_token: str
@@ -44,6 +45,8 @@ def get_settings() -> Settings:
         database_url=env.get("DATABASE_URL", "sqlite:///./heatshield.db"),
         sample_data=_flag("HEATSHIELD_SAMPLE_DATA"),
         scheduler_enabled=_flag("HEATSHIELD_SCHEDULER", True),
+        # Hourly station and forecast collection (A4). Off in sample mode, which is offline.
+        collect_enabled=_flag("HEATSHIELD_COLLECT", True),
         cache_ttl_s=int(env.get("HEATSHIELD_CACHE_TTL_S", "3600")),
         # HeatShield's own communication threshold (not a standard): a night whose
         # coolest hour stays at or above this air temperature gives little recovery.
