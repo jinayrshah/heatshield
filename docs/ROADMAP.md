@@ -8,7 +8,15 @@ context. Working rules for agents are in [`CLAUDE.md`](../CLAUDE.md).
 One package is one pull request. When it merges, tick it in the status table
 here in the same PR.
 
-Last reviewed: 2026-11-16.
+Last reviewed: 2026-12-01. Changes on 2026-12-01: added the research track
+(R1 to R6), independent verification with pass thresholds for every package
+(section 6), the raw data register (section 7), and named methods and tools.
+
+**The rule behind these changes:** a result counts as shown only when
+something other than our own code agrees with it: a measurement, a reference
+implementation, held-out observations, health records, an outside reviewer,
+or a saved test anyone can rerun. Anything checked only by our own code is
+labelled *unverified* in the PR, the docs and the report.
 
 ## 1. Where the project stands
 
@@ -49,6 +57,13 @@ These block packages. The long-lead ones are marked; start them now.
 | H6 | Ask the repo owner (`jinayrshah`) to add `Bhagya-Shah` as a collaborator, so reviews can be requested | Reviews | 5 min |
 | H7 | Recruit 15 to 30 pilot users (campus security, gardeners, canteen and construction staff, delivery riders) | D1 | Weeks |
 | H8 | Confirm review and submission dates with the project guide, so section 3 can be adjusted | Timeline | — |
+| H9 | **Two afternoons of field visits**: talk to about 10 outdoor workers and 2 or 3 supervisors (construction site, market, delivery riders), using the R1 guide, with consent | R1, priorities | 1 week |
+| H10 | Approach **one partner organisation** for a one-page letter of support and pilot access: an NGO working with informal workers, the college's public health or civil department, or BMC's disaster management or heat team | D1 | Weeks |
+| H11 | **Submit the ethics application** (drafted in R2) to the institute ethics committee, signed by the guide | R1 recordings, D1 | **Weeks** |
+| H12 | Find **a doctor or public health faculty member** to review the first-aid text and the "stop work" wording, and sign the review record | A5, launch | 1 to 2 weeks |
+| H13 | **Get ground-truth WBGT equipment**: borrow a calibrated WBGT meter that follows ISO 7243 (ask the college's mechanical or environmental lab, or an industrial safety contact), or buy parts for one sensor node (about ₹2,000, parts in R3) | R3 | 1 to 3 weeks |
+| H14 | Through the guide, **request daily death registration counts for Mumbai** (MCGM vital statistics), ideally 2015 onwards, and ask the state IDSP cell about heat-illness surveillance counts | R5 | **Weeks to months** |
+| H15 | Borrow the **ISO 7243:2017** text from the library (it is paid; do not use pirated copies) | A1 | Days |
 
 Secrets go in the server's `.env` or GitHub Actions secrets, never in the repo or in chat.
 
@@ -60,9 +75,11 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | When | Stage | Outcome |
 |---|---|---|
 | Nov to mid-Dec 2026 | **A. Live and trustworthy** | Public URL, correct numbers, Telegram alerts working, station data accumulating |
-| mid-Dec to Jan | **B. Reach and safety features** | WhatsApp, web push, team mode, accuracy page |
+| Dec 2026 | **R. Research track starts** (runs beside A to D) | Field findings (R1), ethics application in (R2), evaluation plan registered (R4), equipment in hand (R3) |
+| mid-Dec to Jan | **B. Reach and safety features** | WhatsApp, web push, team mode, accuracy page. **Re-order B and D2 after R1** if workers mostly use WhatsApp, voice or Hindi / Marathi |
 | Jan to Feb 2027 | **C. Street-level model** | Downscaled WBGT live with an honest accuracy comparison |
-| Mar to Apr 2027 | **D. Pilot and write-up** | Real users in heat season, survey results, demo, report |
+| Feb 2027 | Ground truth running | R3 sensor or meter logging on campus for at least 3 weeks before the heat season |
+| Mar to Apr 2027 | **D. Pilot and write-up** | Real users in heat season, survey results, health-outcome analysis (R5), demo, report |
 
 ## 4. Status
 
@@ -85,8 +102,16 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | D2 | Hindi and Marathi | B1 | ☐ |
 | D3 | Platform extras (API keys, widget, Q&A, events, triggers) | A5 | ☐ |
 | D4 | Launch checks, evaluation report, demo | everything used in the demo | ☐ |
+| R1 | Field research with workers and supervisors | H9, R2 consent form | ☐ |
+| R2 | Ethics application, consent and doctor review pack | — (then H11, H12) | ☐ |
+| R3 | Ground-truth WBGT measurement | H13 | ☐ |
+| R4 | Pre-registered evaluation plan | — | ☐ |
+| R5 | Health-outcome study | H14 | ☐ |
+| R6 | Usability testing | A3 | ☐ |
 
 A1, A2 and A4 do not touch the same files and can run at the same time.
+R2 and R4 are documents only and can start today. **Do R2 and R4 before D1**:
+the pilot cannot start without ethics approval and registered targets.
 A2, A5, B1 and B3 all edit `backend/main.py` and `backend/db.py`; run them one after another.
 
 ---
@@ -106,6 +131,8 @@ checks that must all be shown in the PR description.
 - Extend `tests/test_wbgt.py` with reference cases at low wind in daytime, and a test that WBGT changes smoothly (no jump larger than about 1.5 °C between 0.5 and 1 m/s for the case above).
 - Re-run the recorded sample (`backend/data/sample_forecast_mumbai.json`) and report in the PR how many hours changed level before and after, per level.
 - Update the README claim about validation so it states exactly what was compared.
+- **Methods and tools:** run the same input table through ECMWF `thermofeel` (`pip install thermofeel`) and Liljegren's original C code (compile it; keep the source link and licence in `tests/reference/README.md`). Read the primary NIOSH 2016 criteria document and ISO 7243 (H15), not summaries.
+- **Independent check:** see section 6, row A1.
 
 **Done when:** new tests pass; the PR shows the before/after level counts; `docs/ARCHITECTURE.md` "Key design decisions" has a row for the wind treatment with its source.
 **Do not:** change NIOSH limits or the risk bands in `risk.py`.
@@ -156,6 +183,8 @@ Reuse `service.py` and the renderers in `messaging.py`; add renderers there rath
 - Quality flags: out-of-range values, stuck sensors (same value for 6 hours), gaps. Keep raw values; flag rather than delete.
 - Mark which stations sit in or beside the six focus wards (M/E, L, G/N, K/E, A, P/S) and record that list in `docs/REQUIREMENTS.md` section 6 ("Station locations to be confirmed").
 - A small `GET /api/stations` and a table on the About page with last reading and age.
+- **Methods and tools:** Meteostat Python library for IMD station history; the Iowa Environmental Mesonet (IEM) archive for VABB METAR; the CPCB portal / data.gov.in API (H4) for CPCB stations; Open-Meteo Historical Forecast API for past forecasts; pandas and Parquet. Quality checks follow WMO guidance (range, step, persistence, gaps): flag, never delete.
+- Also archive raw ECMWF open-data forecasts (`ecmwf-opendata` package, xarray + cfgrib) for the station cells once a day, so B4 can compare Open-Meteo with the model it is built on.
 
 **Done when:** tests cover parsing for each source from saved real responses, de-duplication and quality flags; the PR lists stations found per focus ward and any ward with none; after deploy, the table shows fresh readings.
 
@@ -169,7 +198,9 @@ Reuse `service.py` and the renderers in `messaging.py`; add renderers there rath
 - Structured JSON logs without tokens, phone numbers or coordinates.
 - Accessibility pass on the web app to WCAG 2.1 AA: keyboard path through every page, contrast in both themes, screen-reader labels on the chart and map alternatives.
 
-**Done when:** tests prove each limit and header; the admin page needs the token; a test shows logs contain no secrets; the accessibility findings and fixes are listed in the PR.
+- The first-aid text and every "stop work" message pass the doctor review from R2 / H12 before launch; record reviewer, date and version in `docs/research/safety-review.md`.
+
+**Done when:** tests prove each limit and header; the admin page needs the token; a test shows logs contain no secrets; the accessibility findings and fixes are listed in the PR; the safety review record is signed.
 
 ### B1 — WhatsApp, on the shared conversation core
 
@@ -205,7 +236,8 @@ Reuse `service.py` and the renderers in `messaging.py`; add renderers there rath
 
 - Nightly job joins `forecast_archive` with `observations`: error in air temperature, humidity and wind at 6, 24 and 48 hour leads; WBGT computed from observed values against WBGT from the forecast; how often the risk level matched, was too high, or too low. "Too low" (under-warning) is the number that matters most; show it first.
 - Web page: one chart per measure with the method explained in two sentences, per-station table, date range. Follow the chart rules already used in `HourChart.tsx`.
-- State limits honestly: stations measure shaded air, not WBGT, so observed WBGT is itself an estimate (no globe thermometer).
+- State limits honestly: stations measure shaded air, not WBGT, so observed WBGT is itself an estimate (no globe thermometer). R3 supplies the one true WBGT comparison.
+- **Methods and tools:** bias and MAE for continuous values; a 2×2 contingency table for "dangerous hour" (probability of detection, false alarm ratio, critical success index), computed with `xskillscore` or plain pandas; ERA5 (`cdsapi`) for a longer history of past heat days where station data is missing.
 
 **Done when:** metric code is tested on a small hand-checked data set; the page shows real numbers from the deployed collector.
 
@@ -224,6 +256,7 @@ Reuse `service.py` and the renderers in `messaging.py`; add renderers there rath
 - A script in `ml/features/` that builds a ~100 m grid over the BMC boundary (from `backend/data/bmc_wards.geojson`) and exports per cell: summer daytime land-surface temperature (Landsat 8/9, March to May composite, cloud-masked), night LST (MODIS or ECOSTRESS if usable), NDVI and NDBI (Sentinel-2), built-up fraction and tree cover (ESA WorldCover), elevation (SRTM), distance to coast, distance to large water or mangrove, and ward id.
 - Output one Parquet file (about 50,000 rows, a few MB) committed under `ml/data/`, with a data card: sources, dates, licences, known gaps.
 - A notebook or script producing sanity maps of each feature (saved as PNG in `docs/img/`).
+- **Methods and tools:** Earth Engine Python API with `geemap`; Landsat Collection 2 Level-2 surface temperature band (`ST_B10`) cloud-masked with its `QA_PIXEL` band; Sentinel-2 SR with its cloud mask; `rasterio`, `rioxarray`, `geopandas` for the grid. Work from raw scenes, not published heat-island maps.
 
 **Done when:** the script runs from a clean checkout with only an Earth Engine login; the data card is complete; maps look right against known places (Aarey cool and green, Deonar and Dharavi hot and built).
 
@@ -239,6 +272,7 @@ Reuse `service.py` and the renderers in `messaging.py`; add renderers there rath
 - SHAP summary for both steps. Uncertainty: report the spread across left-out stations.
 - If the model does not beat the baseline for a variable, say so and ship the baseline for that variable.
 - Everything reproducible: `python -m ml.train` writes a model file, a metrics JSON and plots; fixed seeds; `ml/README.md` explains each step.
+- **Methods and tools:** LightGBM; SHAP; scikit-learn `GroupKFold` with the station as the group (leave-one-station-out); MAPIE (conformal prediction) for honest error ranges; the raw forecast as the baseline in every table.
 
 **Done when:** the metrics table and plots are in the PR and in `docs/MODEL.md`; tests cover the feature join and the "fall back to baseline" rule.
 
@@ -260,6 +294,7 @@ Reuse `service.py` and the renderers in `messaging.py`; add renderers there rath
 - In-chat and in-app feedback: after the 3rd and 10th alert ask two questions (understood? did you change anything today?) with one-tap answers.
 - Pilot dashboard on the admin page: enrolled, active, alerts delivered, feedback answers, opt-outs. Export CSV for the report.
 - A short survey (10 questions) as a web form storing anonymous answers.
+- Nobody is enrolled until R2's ethics approval is granted and R4 is registered. Use the consent form from R2.
 
 **Done when:** a dry run with 3 test accounts produces the dashboard and export.
 
@@ -281,14 +316,110 @@ Build in this order and stop when time runs out; each is its own PR.
 
 ### D4 — Launch checks, evaluation report, demo
 
-- Load test: 2,000 users spread over 200 cells, all due at 06:00; alerts finish within 10 minutes; fix what breaks (batching, per-channel rate limits).
+- Load test with **Locust**: 2,000 users spread over 200 cells, all due at 06:00; alerts finish within 10 minutes; fix what breaks (batching, per-channel rate limits).
 - Restore test from backup on a fresh VM, timed.
-- `docs/EVALUATION.md` generated from data: model accuracy, alert correctness, delivery rates, pilot feedback, uptime. This is the source for the report and the later paper.
+- `docs/EVALUATION.md` generated from data: model accuracy, alert correctness, delivery rates, pilot feedback, uptime. This is the source for the report and the later paper. Report every target registered in R4, including the ones missed, and label anything without independent evidence as unverified.
 - A 3-minute demo script and screenshots; a user guide page.
+
+
+### R1 — Field research with workers and supervisors
+
+**Why:** every feature so far rests on guesses about the users. A two-afternoon study can change the build order.
+
+- Write `docs/research/interview-guide.md`: 12 to 15 open questions, in English with Hindi and Marathi versions. Cover: phone type and apps used, language, who decides work hours and breaks, what they do now on hot days, water and shade access, past heat illness, whether a morning message would be read and acted on, who they would trust to send it.
+- Bhagya runs the visits (H9). Record only with consent; no names in files.
+- Transcribe locally with **Whisper** (free, runs offline, handles Hindi and Marathi reasonably); translate; code with **thematic analysis** (Braun and Clarke) in **Taguette** or **QualCoder**.
+- Output `docs/research/field-findings.md`: themes with quotes, and a list of roadmap changes they imply (for example "move D2 before B3"). Update the roadmap in the same PR.
+
+**Done when:** at least 8 interviews coded; findings and proposed changes are in the PR for Bhagya to accept.
+
+### R2 — Ethics application, consent and doctor review pack
+
+- Draft the institute ethics committee application for the pilot and the interviews: aims, participants, recruitment, risks (heat advice is acted on), consent, data stored, retention, withdrawal, contact. Use the committee's own form if it has one.
+- Consent form and information sheet in plain English, Hindi and Marathi (translations reviewed by a fluent speaker).
+- Doctor review pack: every first-aid step and every "stop work" and "rest" message as the user sees it, with its source, and a sign-off table.
+
+**Done when:** the three documents are in `docs/research/`; Bhagya has submitted the application (H11) and sent the pack (H12).
+
+### R3 — Ground-truth WBGT measurement
+
+**Why:** it is the only direct check that the numbers are right. The low-wind error in A1 is the kind of fault only a measurement settles.
+
+- Preferred: a borrowed calibrated ISO 7243 meter (H13), logged every 10 to 15 minutes in an open, sunny spot on campus, with notes on shade and surface.
+- Otherwise: build **one** sensor node (un-parks part of `firmware/`) and log to the backend over HTTPS. Parts, about ₹2,000: ESP32 board, SHT31 air temperature and humidity sensor in a radiation shield, DS18B20 probe inside a matte-black globe, battery or USB power, enclosure. Use a globe of known size: 150 mm as in ISO 7243, or 50.8 mm (2 inch), which is what `heatshield/wbgt.py` models. A different size reads differently, so record it and correct for it. Add a natural wet bulb if feasible; otherwise compute it from the measurements and say so.
+- Run for at least 3 weeks before March and through the pilot.
+- Compare hourly measured WBGT with HeatShield's predicted WBGT for the same cell and with WBGT computed from the station data at the site.
+
+**Done when:** the comparison table and a time-series plot are in `docs/EVALUATION.md` with the R4 threshold marked pass or fail.
+
+### R4 — Pre-registered evaluation plan
+
+- Write `docs/research/evaluation-plan.md` with every target in section 6, the data each needs, and the exact calculation. Adjust thresholds with the guide if needed, then freeze them.
+- Register it on **OSF** (Open Science Framework, free) before the heat season and before the pilot starts; put the link in the README.
+- Any later change is added as a dated amendment, never a silent edit.
+
+**Done when:** the OSF link exists and is dated before 1 March 2027.
+
+### R5 — Health-outcome study
+
+**Needs:** H14. If the records cannot be obtained, say so in the report; do not substitute news counts.
+
+- Daily all-cause deaths for Mumbai against daily maximum WBGT (from ERA5 or stations), over as many years as available.
+- Method: quasi-Poisson time-series regression with a **distributed lag non-linear model** (R package `dlnm`, Gasparrini), controlling for season, long-term trend and day of week; humidity is already inside WBGT.
+- Then: on days HeatShield's rules would have marked High or Extreme, what was the relative risk of death compared with the reference temperature?
+- Code in `research/health/` (R scripts), results in `docs/EVALUATION.md`. Aggregate counts only; no personal data.
+
+**Done when:** exposure-response curve and relative risk table are in the PR, with limits stated (all-cause, city-level).
+
+### R6 — Usability testing
+
+- Five **think-aloud** sessions (a person uses the site or bot and talks through what they think), with workers where possible.
+- **System Usability Scale** (SUS) questionnaire after each session.
+- Fix the top three problems found, then repeat with two more people.
+
+**Done when:** notes, SUS scores and the fixes are in `docs/research/usability.md`.
 
 ---
 
-## 6. Decided tech stack
+## 6. Verification: what shows each result is right
+
+Every package's PR must show its row's evidence, or say it is not yet available
+and label the result *unverified*. Thresholds marked "proposed" are frozen in R4.
+
+| Package | Independent evidence | Pass threshold | Needs | By |
+|---|---|---|---|---|
+| A1 | `thermofeel` and Liljegren's C code on the same inputs, including calm wind | Within 0.1 °C on every reference case | — | Dec 2026 |
+| A1, R3 | **Calibrated WBGT meter or sensor beside the prediction** | Hourly MAE ≤ 1.0 °C, mean bias within ±0.5 °C, daytime (proposed) | H13 | Mar 2027 |
+| A3 | External uptime monitor and an actual restore | ≥ 99% uptime over the pilot; restore succeeds on a fresh VM | H3 | Dec 2026 |
+| A4, B4 | Held-out IMD / CPCB observations | Forecast-derived dangerous hours: probability of detection ≥ 0.9, false alarm ratio ≤ 0.4 (proposed) | H4 | Feb 2027 |
+| C2, C3 | Leave-one-station-out and later-weeks test | Beats raw forecast RMSE by ≥ 10% for air temperature, with **no increase in missed dangerous hours** (proposed) | C1, A4 | Feb 2027 |
+| A5 | Doctor or public health reviewer | Signed review of all first-aid and work/rest wording | H12 | Before launch |
+| A2, B1 | Saved real messages replayed in tests; real chat transcript | All flows pass; one real round trip shown | H1, H2 | Jan 2027 |
+| D1 | Telegram / WhatsApp delivery receipts | ≥ 99% of morning alerts delivered by 06:15 (proposed) | Pilot | Apr 2027 |
+| R1, D1 | Workers' own answers | ≥ 70% understood the alert; ≥ 30% changed something on a High day (proposed) | H9, H11 | Apr 2027 |
+| R6 | SUS questionnaire | Mean SUS ≥ 68 (the usual "average" mark) | A3 | Feb 2027 |
+| R5 | Mumbai death records | Relative risk of death on would-be High/Extreme days, with confidence interval; reported whatever it shows | H14 | Apr 2027 |
+| All | Tests and data saved in the repo | An examiner can rerun every number in `docs/EVALUATION.md` from a clean checkout | — | Always |
+
+## 7. Raw data register
+
+Work from these primary sources, not apps, dashboards or published maps. Each
+dataset used gets a data card (source, dates, licence, gaps, how cleaned) in
+`docs/data/`.
+
+| Data | Source | Used by | How to get |
+|---|---|---|---|
+| Hourly station weather | IMD Santacruz and Colaba (via Meteostat), VABB METAR (IEM archive), CPCB stations | A4, B4, C2 | Free download or API (H4) |
+| Raw forecast model output | ECMWF open data (GRIB), ERA5 reanalysis | A4, B4, R5 | `ecmwf-opendata`, `cdsapi` (free account) |
+| Satellite scenes | Landsat Collection 2 Level-2, Sentinel-2, ESA WorldCover, SRTM | C1 | Earth Engine (H5) |
+| Measured WBGT | Borrowed meter or own sensor | R3 | H13 |
+| Deaths and heat illness | MCGM daily death registration; Maharashtra IDSP heat surveillance | R5 | Formal request (H14) |
+| Standards and reference code | NIOSH 2016 criteria document, ISO 7243:2017, Liljegren C code, `thermofeel` | A1 | Free downloads; ISO via library (H15) |
+| Population | Census 2011 ward and slum tables; BMC ward boundaries | C3, report | Free downloads |
+| People's own words | Interview recordings and notes, shift timings from a site | R1, R6 | H9 |
+| HeatShield's own logs | Alerts sent, delivery receipts, replies | D1, D4 | From the deployed system |
+
+## 8. Decided tech stack
 
 | Part | Choice |
 |---|---|
@@ -300,11 +431,13 @@ Build in this order and stop when time runs out; each is its own PR.
 | ML | LightGBM, SHAP, Google Earth Engine |
 | Hosting | One free VM (Oracle Always Free, else Google `e2-micro`) with Docker Compose and Caddy |
 | Monitoring | `/api/health`, UptimeRobot free, Telegram message to the operator |
+| Data and verification | pandas, Parquet, xarray, cfgrib, `ecmwf-opendata`, `cdsapi`, Meteostat, `xskillscore`, `thermofeel` |
+| Research | Whisper (local transcription), Taguette or QualCoder, R with `dlnm`, OSF for pre-registration, Locust for load tests |
 
 Running cost target: ₹0 per month, plus an optional domain.
 
-## 7. Parked
+## 9. Parked
 
-Hardware sensor nodes (ESP32 with a black globe), SMS and voice calls. The
-architecture keeps a place for them (`firmware/`, channel adapters), but nothing
-in this plan depends on them.
+SMS and voice calls, and a network of sensor nodes. One sensor node is now in
+scope as ground truth (R3); more nodes stay parked. Voice in Hindi or Marathi
+may move into scope if R1 shows workers would not read text messages.

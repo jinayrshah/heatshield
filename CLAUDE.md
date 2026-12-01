@@ -33,4 +33,5 @@ HEATSHIELD_SAMPLE_DATA=1 uvicorn backend.main:app --reload   # run with the reco
 9. **One web worker.** The alert job runs inside the web process; alert sending must stay idempotent (unique user, kind, day, slot).
 10. **Risk is never shown by colour alone**: always an icon and a word. Keep user-facing text short and plain; many users read English as a second language.
 11. **Tests do not use the network.** Save a real response as a fixture and replay it. The build sandbox usually blocks Open-Meteo, OpenStreetMap, Overpass, Telegram and Meta, so state in the PR what was and was not tested live.
-12. **Stop and ask** when a package needs something from the "Things only Bhagya can do" list that is not done, when sources disagree on a safety number, or when a change would alter what an alert tells people to do.
+12. **Independent evidence.** A result is shown only when something other than our own code agrees with it (see roadmap section 6). Put that evidence in the PR, or label the result *unverified*. Never weaken a pre-registered threshold from R4; report misses as misses.
+13. **Stop and ask** when a package needs something from the "Things only Bhagya can do" list that is not done, when sources disagree on a safety number, or when a change would alter what an alert tells people to do.
