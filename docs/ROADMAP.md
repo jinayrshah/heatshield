@@ -64,6 +64,7 @@ These block packages. The long-lead ones are marked; start them now.
 | H13 | **Get ground-truth WBGT equipment**: borrow a calibrated WBGT meter that follows ISO 7243 (ask the college's mechanical or environmental lab, or an industrial safety contact), or buy parts for one sensor node (about ₹2,000, parts in R3) | R3 | 1 to 3 weeks |
 | H14 | Through the guide, **request daily death registration counts for Mumbai** (MCGM vital statistics), ideally 2015 onwards, and ask the state IDSP cell about heat-illness surveillance counts | R5 | **Weeks to months** |
 | H15 | Borrow the **ISO 7243:2017** text from the library (it is paid; do not use pirated copies) | A1 | Days |
+| H16 | Agree the thresholds in `docs/research/evaluation-plan.md` with the guide, then **register it on OSF** (free account) before 1 March 2027 and send the link | R4 | 1 hour after the guide agrees |
 
 Secrets go in the server's `.env` or GitHub Actions secrets, never in the repo or in chat.
 
@@ -105,7 +106,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | R1 | Field research with workers and supervisors | H9, R2 consent form | ☐ |
 | R2 | Ethics application, consent and doctor review pack | — (then H11, H12) | ☐ |
 | R3 | Ground-truth WBGT measurement | H13 | ☐ |
-| R4 | Pre-registered evaluation plan | — | ☐ |
+| R4 | Pre-registered evaluation plan | — (then H8, H16) | ◐ drafted in `docs/research/evaluation-plan.md`; waits on the guide's OK and OSF registration |
 | R5 | Health-outcome study | H14 | ☐ |
 | R6 | Usability testing | A3 | ☐ |
 
@@ -291,7 +292,8 @@ Reuse `service.py` and the renderers in `messaging.py`; add renderers there rath
 **Needs:** H7. Target: users enrolled by early March 2027.
 
 - One-page onboarding sheet with QR codes for the web app and Telegram (printable, English first).
-- In-chat and in-app feedback: after the 3rd and 10th alert ask two questions (understood? did you change anything today?) with one-tap answers.
+- In-chat and in-app feedback: after the 3rd and 10th alert ask two questions (understood? did you change anything today?) with one-tap answers. Use the exact wording in `docs/research/evaluation-plan.md` target 8.
+- Store, per alert and channel, the time of the provider's reply (Telegram "accepted", WhatsApp "delivered" status), so evaluation target 7 can be measured.
 - Pilot dashboard on the admin page: enrolled, active, alerts delivered, feedback answers, opt-outs. Export CSV for the report.
 - A short survey (10 questions) as a web form storing anonymous answers.
 - Nobody is enrolled until R2's ethics approval is granted and R4 is registered. Use the consent form from R2.
