@@ -104,7 +104,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | D3 | Platform extras (API keys, widget, Q&A, events, triggers) | A5 | ☐ |
 | D4 | Launch checks, evaluation report, demo | everything used in the demo | ☐ |
 | R1 | Field research with workers and supervisors | H9, R2 consent form | ◐ interview guide in `docs/research/interview-guide.md`; visits (H9) next |
-| R2 | Ethics application, consent and doctor review pack | — (then H11, H12) | ☐ |
+| R2 | Ethics application, consent and doctor review pack | — (then H11, H12) | ◐ drafted in `docs/research/`; waits on Hindi/Marathi review, H11 and H12 |
 | R3 | Ground-truth WBGT measurement | H13 | ☐ |
 | R4 | Pre-registered evaluation plan | — (then H8, H16) | ◐ drafted in `docs/research/evaluation-plan.md`; waits on the guide's OK and OSF registration |
 | R5 | Health-outcome study | H14 | ☐ |
