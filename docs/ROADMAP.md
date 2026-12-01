@@ -26,7 +26,7 @@ labelled *unverified* in the PR, the docs and the report.
 | Backend API, forecast cache, accounts, alert job, web / Telegram / WhatsApp senders | Done, tested (66 tests, CI green) |
 | Web app: heat now, outlook, plan a job, ward map, symptom check, water near me, alerts | Done |
 | Telegram bot (conversation, commands) | **Not in the repo.** An earlier attempt was never pushed. Package A2 |
-| Deployment | Not started. Package A3 |
+| Deployment | Ready to run, not yet live: migrations, Docker Compose stack, backups, deploy action and guide done (A3); needs the VM (H3) |
 | Station data collection | Not started, and it cannot be fully back-filled. Package A4, start first |
 | WhatsApp live, team mode, accuracy page, ML model, pilot | Not started |
 
@@ -88,7 +88,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 |---|---|---|---|
 | A1 | Fix and validate WBGT in low wind | — | ☑ |
 | A2 | Telegram bot | H1 | ☐ |
-| A3 | Deploy with migrations and monitoring | H3, A2 preferred | ☐ |
+| A3 | Deploy with migrations and monitoring | H3, A2 preferred | ◐ everything built and tested on a local copy of the stack (`docs/DEPLOY.md`); the live checks wait on the VM (H3) |
 | A4 | Station and forecast data collector | H4 (partly) | ☐ |
 | A5 | Public-launch hardening and privacy | A3 | ☐ |
 | B1 | WhatsApp, on a shared conversation core | H2, A2 | ☐ |

@@ -64,10 +64,10 @@ docs/              proposal, architecture, roadmap
 
 - **One process**: `uvicorn backend.main:app` serves the API under `/api` and the built web app. APScheduler runs the alert job in the same process every 30 minutes (minute 0 and 30, so half-hour timezones like IST work) and once at start-up.
 - **Forecast cache**: locations are rounded to 2 decimals (~1 km cell). One Open-Meteo call per cell per hour; the city map fetches all 24 ward centres in one multi-location call. If a refresh fails, the previous forecast is served and marked stale for up to 36 h.
-- **Database**: SQLite by default, Postgres via `DATABASE_URL`. Tables: users (cell, not coordinates), alerts (unique per user, kind, day and slot, so a re-run never double-sends), anonymous counters, job runs.
+- **Database**: SQLite by default, Postgres via `DATABASE_URL` (production). The schema is managed by Alembic migrations in `backend/migrations/`; the app runs `alembic upgrade head` on start, and a database made before migrations existed is adopted at the first revision. A test checks that the migrated schema equals the models, on SQLite and (in CI) Postgres. Tables: users (cell, not coordinates), alerts (unique per user, kind, day and slot, so a re-run never double-sends), anonymous counters, job runs.
 - **Accounts**: no password or phone number. Sign-up returns a random token kept on the device; only its SHA-256 hash is stored. Telegram is linked with a one-time code.
 - **Channels**: web inbox always; Telegram and WhatsApp switch on when their environment variables are set. A failed channel is recorded per alert and does not stop the others.
-- **Map**: MapLibre with OpenStreetMap raster tiles (no key). Ward polygons from DataMeet, simplified to ~40 m (29 KB).
+- **Map**: MapLibre with OpenFreeMap's hosted vector style (Positron; free, no key). If that style cannot be loaded, the map switches to OpenStreetMap raster tiles, which are not meant for production traffic and are only a fallback. Ward polygons from DataMeet, simplified to ~40 m (29 KB).
 
 ## Failure handling
 
@@ -81,4 +81,15 @@ docs/              proposal, architecture, roadmap
 
 A silent pipeline failure on a hot day is the worst outcome, so every job run
 is recorded and `/api/health` reports `alert_job_healthy: false` if there has
-been no successful run for 75 minutes. Point UptimeRobot (free) at it.
+been no successful run for 75 minutes, and then answers HTTP 503 so an outside
+monitor sees it. Point UptimeRobot (free) at it.
+
+## Deployment (A3)
+
+One small VM (Oracle Cloud Always Free) runs `docker-compose.yml`: the app
+image (multi-stage `Dockerfile`: Node builds the web app, Python serves it),
+Postgres 16 on a volume, a nightly `pg_dump` kept 14 days, and Caddy for
+automatic HTTPS on a free sslip.io or DuckDNS name. The app runs with exactly
+one uvicorn worker because the alert job lives in the web process. Updates go
+through `scripts/deploy.sh`, run by a manually triggered GitHub Action. Every
+step is in [`DEPLOY.md`](DEPLOY.md).

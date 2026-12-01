@@ -10,7 +10,8 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `service.py` | Hourly rows, day summaries (dangerous hours, warm nights) and "plan a job". |
 | `jobs.py` | Alert job every 30 min: 06:00 morning alert, peak reminders, warm-night alert, heartbeat. |
 | `messaging.py` | Alert text, and the web, Telegram and WhatsApp channels. |
-| `db.py` | Users, alerts, anonymous counters, job runs (SQLite or Postgres). |
+| `db.py` | Users, alerts, anonymous counters, job runs (SQLite or Postgres). Runs the migrations on start. |
+| `migrations/` | Alembic migrations. After changing a model: `alembic revision --autogenerate -m "what changed"`, read the file it makes, then run the tests (`tests/test_migrations.py` fails if the migrations and models differ). |
 | `wards.py`, `data/` | Mumbai BMC ward boundaries and the recorded sample forecast. |
 | `content.py` | First-aid symptom flow and emergency numbers. |
 

@@ -1,0 +1,7 @@
+# Caddy gets and renews a free Let's Encrypt certificate for this name by itself.
+# HEATSHIELD_DOMAIN comes from .env, for example heatshield.duckdns.org or
+# 203-0-113-7.sslip.io (your VM's public IP with dashes).
+{$HEATSHIELD_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:8000
+}

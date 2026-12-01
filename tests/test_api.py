@@ -169,3 +169,25 @@ def test_health_and_safety_content(client):
     safety = client.get("/api/safety").json()
     assert [n["number"] for n in safety["emergency_numbers"]] == ["108", "112"]
     assert safety["flow"][0]["result"]["call"] is True
+
+
+def test_health_is_503_when_the_alert_job_is_stuck(client):
+    from datetime import datetime, timedelta, timezone
+
+    from backend.db import JobRun
+
+    state = client.app.state.hs
+    state.scheduler = object()  # pretend the job is meant to be running
+    with state.sessions() as session:
+        session.add(JobRun(job="tick", ok=True, started_at=datetime.now(timezone.utc) - timedelta(minutes=90)))
+        session.commit()
+    r = client.get("/api/health")
+    assert r.status_code == 503
+    assert r.json()["alert_job_healthy"] is False and r.json()["status"] == "alert_job_unhealthy"
+
+    with state.sessions() as session:
+        session.add(JobRun(job="tick", ok=True, started_at=datetime.now(timezone.utc) - timedelta(minutes=5)))
+        session.commit()
+    r = client.get("/api/health")
+    assert r.status_code == 200 and r.json()["alert_job_healthy"] is True
+    state.scheduler = None

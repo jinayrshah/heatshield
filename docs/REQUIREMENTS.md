@@ -78,8 +78,8 @@ Decision: **all features below are in scope.** Tiers only set build order (phase
 | Weather data | Open-Meteo, satellite data via Google Earth Engine | Free |
 | Telegram bot | Telegram Bot API | Free |
 | WhatsApp | Meta Cloud API free allowance for testing | Free–low |
-| Hosting | Free tier (Render / Fly.io / Oracle Cloud always-free VM) | Free |
-| Database | Postgres + PostGIS free tier (Supabase / Neon) or on the VM | Free |
+| Hosting | Oracle Cloud always-free VM (Google Cloud `e2-micro` as backup), see `DEPLOY.md` | Free |
+| Database | Postgres 16 on the same VM (PostGIS added only when C3 needs it) | Free |
 | Domain (optional) | `.in` or `.com` | ₹700–1,000 / year |
 | AI answers (optional) | Small model, capped usage | ₹0–500 |
 
@@ -119,7 +119,9 @@ Decisions taken while building (change here if you disagree):
 | Warm night | Coolest hour from 22:00 to 06:00 at or above 28 °C (configurable) |
 | Peak reminder | At most one per risk level per day, only inside the user's working hours |
 | Morning alert | From 06:00 local; catches up until 09:59 if a run was missed |
-| Map tiles | OpenStreetMap raster tiles; move to a hosted free tier if traffic grows |
+| Map tiles (A3) | OpenFreeMap hosted vector style (Positron), free with no key; OpenStreetMap raster tiles only as a fallback when it is unreachable |
+| Hosting (A3) | One Oracle Cloud Always Free VM running Docker Compose: app, Postgres 16, nightly backups (14 days), Caddy HTTPS. Free name from sslip.io (no account) or DuckDNS. Exactly one app worker |
+| Schema changes (A3) | Alembic migrations, applied automatically when the app starts |
 | Wind for WBGT (A1, accepted by Bhagya 1 Dec 2026) | Liljegren's stability-based 10 m to 2 m conversion with urban exponents and a 0.13 m/s floor, as in his C code and ECMWF `thermofeel`. On the recorded sample it lowers WBGT by up to 0.64 °C in sunny, light-wind hours |
 
 ## 8. Open questions
