@@ -5,7 +5,22 @@ from __future__ import annotations
 from datetime import date, datetime, timezone
 from pathlib import Path
 
-from sqlalchemy import JSON, Boolean, Date, DateTime, Float, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine, inspect
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    create_engine,
+    inspect,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, relationship, sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -20,6 +35,16 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
+    __table_args__ = (
+        # One account per Telegram chat; empty means "not connected".
+        Index(
+            "uq_users_telegram_chat",
+            "telegram_chat_id",
+            unique=True,
+            sqlite_where=text("telegram_chat_id != ''"),
+            postgresql_where=text("telegram_chat_id != ''"),
+        ),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
@@ -66,6 +91,25 @@ class Alert(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="alerts")
+
+
+class Conversation(Base):
+    """Where a chat user is in a multi-step bot flow (sign-up, settings, ...).
+
+    Holds no personal data beyond the chat id it is keyed on and the answers
+    of an unfinished flow; it is deleted with the account (see delete_account)
+    and expires after a while (backend.conversation.STATE_TTL).
+    """
+
+    __tablename__ = "conversations"
+    __table_args__ = (UniqueConstraint("channel", "sender_id", name="uq_conversation_sender"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    channel: Mapped[str] = mapped_column(String(16))
+    sender_id: Mapped[str] = mapped_column(String(64))
+    state: Mapped[str] = mapped_column(String(32), default="")
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
 
 class Station(Base):
@@ -160,7 +204,7 @@ def make_engine(url: str):
 MIGRATIONS = Path(__file__).resolve().parent / "migrations"
 # Databases made by create_all before migrations existed are adopted at the
 # newest revision whose tables they already have (checked newest first).
-BASELINES = [("0002", "stations"), ("0001", "users")]
+BASELINES = [("0003", "conversations"), ("0002", "stations"), ("0001", "users")]
 
 
 def migrate(engine) -> None:

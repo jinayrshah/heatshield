@@ -198,7 +198,7 @@ second person to approve each deploy.
 
 ## 10. Telegram webhook
 
-Once the Telegram bot (roadmap A2) is merged and its token is in `.env`, point
+Once the Telegram bot token (and `TELEGRAM_WEBHOOK_SECRET`) is in `.env`, point
 Telegram at the server instead of polling. The steps are in the README's
 "Telegram bot" section; the webhook URL is
 `https://<domain>/api/telegram/webhook/<TELEGRAM_WEBHOOK_SECRET>`.

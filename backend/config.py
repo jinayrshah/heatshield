@@ -24,6 +24,7 @@ class Settings:
     warm_night_c: float
     telegram_bot_token: str
     telegram_bot_username: str
+    telegram_webhook_secret: str
     operator_chat_id: str
     whatsapp_token: str
     whatsapp_phone_id: str
@@ -53,6 +54,7 @@ def get_settings() -> Settings:
         warm_night_c=float(env.get("HEATSHIELD_WARM_NIGHT_C", "28")),
         telegram_bot_token=env.get("TELEGRAM_BOT_TOKEN", ""),
         telegram_bot_username=env.get("TELEGRAM_BOT_USERNAME", ""),
+        telegram_webhook_secret=env.get("TELEGRAM_WEBHOOK_SECRET", ""),
         operator_chat_id=env.get("OPERATOR_TELEGRAM_CHAT_ID", ""),
         whatsapp_token=env.get("WHATSAPP_TOKEN", ""),
         whatsapp_phone_id=env.get("WHATSAPP_PHONE_ID", ""),

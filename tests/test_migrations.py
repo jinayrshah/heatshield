@@ -20,6 +20,13 @@ def _diff(engine) -> list:
         return compare_metadata(ctx, Base.metadata)
 
 
+def _drop_a2_index(engine) -> None:
+    """The users table's one-chat-per-account index came with A2 (revision 0003);
+    databases made by older code do not have it."""
+    with engine.begin() as conn:
+        conn.execute(text("drop index uq_users_telegram_chat"))
+
+
 def test_migrated_sqlite_schema_matches_models():
     engine = make_engine("sqlite:///:memory:")
     migrate(engine)
@@ -41,6 +48,7 @@ def test_database_made_before_migrations_is_adopted_and_keeps_rows(tmp_path):
     # How databases were made before migrations: only the tables of revision 0001.
     first = [Base.metadata.tables[t] for t in ("users", "alerts", "counters", "job_runs")]
     Base.metadata.create_all(legacy, tables=first)
+    _drop_a2_index(legacy)
     with legacy.begin() as conn:
         conn.execute(Counter.__table__.insert().values(key="alerts_sent", value=7))
     legacy.dispose()
@@ -54,13 +62,28 @@ def test_database_made_before_migrations_is_adopted_and_keeps_rows(tmp_path):
 def test_database_made_with_collector_tables_is_adopted_at_0002(tmp_path):
     url = f"sqlite:///{tmp_path / 'a4.db'}"
     legacy = make_engine(url)
-    Base.metadata.create_all(legacy)  # includes stations, observations, forecast_archive
+    # A database made by the A4 code: revision 0001 tables plus the collector's.
+    tables = ("users", "alerts", "counters", "job_runs", "stations", "observations", "forecast_archive")
+    Base.metadata.create_all(legacy, tables=[Base.metadata.tables[t] for t in tables])
+    _drop_a2_index(legacy)
     legacy.dispose()
     sessions = make_session_factory(url)
     engine = sessions.kw["bind"]
     assert _diff(engine) == []
     with engine.connect() as conn:
-        assert conn.scalar(text("select version_num from alembic_version")) == "0002"
+        assert conn.scalar(text("select version_num from alembic_version")) == "0003"
+
+
+def test_database_made_with_every_table_is_adopted_at_0003(tmp_path):
+    url = f"sqlite:///{tmp_path / 'a2.db'}"
+    legacy = make_engine(url)
+    Base.metadata.create_all(legacy)  # everything, including the A2 conversations table
+    legacy.dispose()
+    sessions = make_session_factory(url)
+    engine = sessions.kw["bind"]
+    assert _diff(engine) == []
+    with engine.connect() as conn:
+        assert conn.scalar(text("select version_num from alembic_version")) == "0003"
 
 
 @pytest.mark.skipif(not POSTGRES_URL, reason="set HEATSHIELD_TEST_POSTGRES_URL to an empty Postgres database")
