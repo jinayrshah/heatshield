@@ -264,6 +264,11 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             "levels": [{"id": k, **v} for k, v in LEVEL_INFO.items()],
             "channels": {"web": True, "telegram": settings.telegram_ready, "whatsapp": settings.whatsapp_ready},
             "warm_night_c": settings.warm_night_c,
+            "privacy": {
+                "policy_version": accounts.POLICY_VERSION,
+                "contact_email": settings.contact_email,
+                "telegram_bot": settings.telegram_bot_username if settings.telegram_ready else "",
+            },
         }
 
     @app.get("/api/forecast")

@@ -89,6 +89,7 @@ function SignUp({ prefs, onDone }: { prefs: Prefs; onDone: (token: string, user:
         work_end: end,
         new_to_heat: newToHeat,
         whatsapp_number: whatsapp,
+        accept_privacy: agree,
       })
       onDone(r.token, r.user)
     } catch (err) {
@@ -118,7 +119,7 @@ function SignUp({ prefs, onDone }: { prefs: Prefs; onDone: (token: string, user:
         <label className="check">
           <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} required />
           <span>
-            I understand this is guidance, not medical advice. HeatShield stores my area (to about 1 km, never my exact location), work type and hours to send alerts, and I can delete everything at any time.
+            I understand this is guidance, not medical advice. I have read the <a href="#/privacy">privacy notice</a>: HeatShield stores my area (to about 1 km, never my exact location), work type and hours to send alerts, and I can delete everything at any time.
           </span>
         </label>
         {error && <p className="form-error" role="alert">{error}</p>}

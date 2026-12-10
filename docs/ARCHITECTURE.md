@@ -96,3 +96,13 @@ automatic HTTPS on the VM's free Azure DNS name (or sslip.io / DuckDNS). The app
 one uvicorn worker because the alert job lives in the web process. Updates go
 through `scripts/deploy.sh`, run by a manually triggered GitHub Action. Every
 step is in [`DEPLOY.md`](DEPLOY.md).
+
+## Hardening and privacy (A5)
+
+`backend/hardening.py` adds security headers (a CSP that allows only our own
+scripts and the two tile hosts), a 64 KB body limit, per-IP rate limits and a
+generic 500 handler. `backend/logs.py` writes redacted JSON logs.
+`backend/retention.py` runs daily inside the alert scheduler: it deletes old
+alerts and warns, then deletes, inactive accounts. `/api/admin/summary` feeds
+the operator page and returns counts only. Consent time and policy version are
+stored on `users` (migration 0004), and "delete my data" removes the whole row.

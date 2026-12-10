@@ -275,3 +275,19 @@ Never run `docker compose down -v`: `-v` deletes the database volume.
 | `app` keeps restarting | `docker compose logs app`; usually a typo in `.env` |
 | `/api/health` is 503 | The alert job has not succeeded for 75 minutes: `docker compose logs app` for "tick" errors (often Open-Meteo unreachable) |
 | Map is plain beige | OpenFreeMap was unreachable, so the map fell back to OpenStreetMap raster tiles |
+
+## Operator page and privacy contact (A5)
+
+On the **server** (`azureuser@heatshield:~/heatshield$`), add two lines to `.env`
+without showing the token on screen:
+
+```bash
+read -rsp "Admin token: " T && echo "ADMIN_TOKEN=$T" >> .env && unset T; echo
+echo "HEATSHIELD_CONTACT_EMAIL=<an address you read>" >> .env
+docker compose up -d
+```
+
+Make the token long and random, for example `openssl rand -hex 24` (run it, copy
+it into a password manager, then paste it at the prompt). Open
+`https://<site>/#/admin` and paste the token there. The token is kept only for
+that browser tab.

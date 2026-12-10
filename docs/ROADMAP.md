@@ -90,7 +90,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | A2 | Telegram bot | H1 | ☑ (live test waits on H1) |
 | A3 | Deploy with migrations and monitoring | H3, A2 preferred | ◐ everything built and tested on a local copy of the stack (`docs/DEPLOY.md`); the live checks wait on the VM (H3) |
 | A4 | Station and forecast data collector | H4 (partly) | ◐ VABB and forecast archive built; CPCB waits on H4; ECMWF raw archive and Meteostat history to do |
-| A5 | Public-launch hardening and privacy | A3 | ☐ |
+| A5 | Public-launch hardening and privacy | A3 | ◐ code done; doctor review (H12) pending |
 | B1 | WhatsApp, on a shared conversation core | H2, A2 | ☐ |
 | B2 | Web push notifications and offline shell | A3 | ☐ |
 | B3 | Team (supervisor) mode | A5 | ☐ |

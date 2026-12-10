@@ -5,6 +5,8 @@ import { CheckPage } from './pages/Check'
 import { PlanPage } from './pages/Plan'
 import { AlertsPage } from './pages/Alerts'
 import { AboutPage } from './pages/About'
+import { PrivacyPage, TermsPage } from './pages/Legal'
+import { AdminPage } from './pages/Admin'
 import { Loading } from './components/ui'
 
 // The map library is large, so pages that use it load on demand.
@@ -31,10 +33,13 @@ const PAGES = [
   { id: 'alerts', label: 'My alerts', icon: 'M10 2.500a5 5 0 0 0-5 5v3l-1.500 3h13L15 10.500v-3a5 5 0 0 0-5-5zM8 16a2 2 0 0 0 4 0' },
   { id: 'about', label: 'About', icon: 'M10 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM10 9v5M10 6v.100' },
 ] as const
-type PageId = (typeof PAGES)[number]['id']
+// Pages reached by link only, not shown in the menu.
+const HIDDEN = ['privacy', 'terms', 'admin'] as const
+type PageId = (typeof PAGES)[number]['id'] | (typeof HIDDEN)[number]
 
 function pageFromHash(): PageId {
   const id = location.hash.replace(/^#\/?/, '')
+  if ((HIDDEN as readonly string[]).includes(id)) return id as PageId
   return (PAGES.find((p) => p.id === id)?.id ?? 'check') as PageId
 }
 
@@ -96,11 +101,16 @@ export default function App() {
         </Suspense>
         {page === 'alerts' && <AlertsPage prefs={prefs} />}
         {page === 'about' && <AboutPage />}
+        {page === 'privacy' && <PrivacyPage meta={meta} />}
+        {page === 'terms' && <TermsPage />}
+        {page === 'admin' && <AdminPage />}
       </main>
       <footer className="footer">
         Guidance based on NIOSH and ISO 7243 heat limits. Not medical advice. In an emergency call <a href="tel:108">108</a> or <a href="tel:112">112</a>.
         <br />
         Weather: <a href="https://open-meteo.com" target="_blank" rel="noreferrer">Open-Meteo</a> (CC BY 4.0). Ward boundaries: DataMeet (CC BY-SA 2.5 IN). Map data © OpenStreetMap contributors.
+        <br />
+        <a href="#/privacy">Privacy</a> · <a href="#/terms">Terms</a>
       </footer>
     </div>
   )

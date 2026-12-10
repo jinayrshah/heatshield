@@ -90,6 +90,9 @@ def test_no_stack_trace_in_responses(settings, store):
     def boom():
         raise RuntimeError("secret detail /app/backend/main.py line 1")
 
+    # Put the route ahead of the web app's catch-all, which exists once web/dist is built.
+    app.router.routes.insert(0, app.router.routes.pop())
+
     with TestClient(app, raise_server_exceptions=False) as c:
         r = c.get("/api/boom")
     assert r.status_code == 500

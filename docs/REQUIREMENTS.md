@@ -135,6 +135,11 @@ Decisions taken while building (change here if you disagree):
 | Chat location | A shared pin is reduced to the 1 km forecast cell before anything is stored, even in the unfinished-flow state |
 | Safety wording review | The doctor review pack is generated from the app's own text (`python -m scripts.review_pack`); a test fails if the text changes without rebuilding it, so changed wording goes back to the reviewer |
 | Wind for WBGT (A1, accepted by Bhagya 1 Dec 2026) | Liljegren's stability-based 10 m to 2 m conversion with urban exponents and a 0.13 m/s floor, as in his C code and ECMWF `thermofeel`. On the recorded sample it lowers WBGT by up to 0.64 °C in sunny, light-wind hours |
+| Abuse limits (A5) | Per IP, in memory: 5 sign-ups an hour and 10 a day, 60 place searches and 20 water lookups a minute, 5 alert previews an hour. Caddy's last `X-Forwarded-For` entry is the client. Bodies over 64 KB are refused |
+| Consent (A5) | Sign-up (web or Telegram) needs agreement to the privacy notice; the time and policy version (`2026-12-10`) are stored on the account. Privacy and Terms pages follow India's DPDP Act 2023 |
+| Retention (A5) | Sent alerts are deleted after 90 days. An account unused for 365 days gets one warning and is deleted 30 days later. Runs daily at 03:10 IST |
+| Operator page (A5) | `/#/admin`, opened with `ADMIN_TOKEN`; counts only, no personal data. Disabled (404) when the token is not set |
+| Logs (A5) | JSON lines; tokens, secrets, phone-like numbers and coordinates are redacted and stack traces are reduced to the error type |
 
 ## 8. Open questions
 
