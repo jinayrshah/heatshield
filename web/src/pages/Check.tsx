@@ -3,6 +3,7 @@ import type { Prefs } from '../App'
 import { api, type Day, type Forecast, type Hour } from '../api'
 import { Controls } from '../components/Controls'
 import { HourChart, HourTable, RiskStrip } from '../components/HourChart'
+import { TelegramCard } from '../components/TelegramCard'
 import { Card, ErrorBox, Legend, LevelIcon, Loading, RiskBadge } from '../components/ui'
 import { ago, clock, dayName, dayOf, LEVEL_LABEL, rangeText, useLoad, workRest } from '../lib'
 
@@ -20,6 +21,7 @@ export function CheckPage({ prefs }: { prefs: Prefs }) {
       {load.state === 'loading' && <Loading />}
       {load.state === 'error' && <ErrorBox message={load.message} retry={retry} />}
       {load.state === 'ready' && <ForecastView fc={load.data} placeLabel={place.label} />}
+      <TelegramCard />
     </div>
   )
 }
