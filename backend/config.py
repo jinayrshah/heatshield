@@ -32,6 +32,7 @@ class Settings:
     admin_token: str = ""
     json_logs: bool = True
     contact_email: str = ""
+    public_url: str = ""
     vapid_public_key: str = ""
     vapid_private_key: str = ""
 
@@ -75,6 +76,8 @@ def get_settings() -> Settings:
         # Shown on the Privacy page as the grievance contact (DPDP Act 2023). Optional.
         contact_email=env.get("HEATSHIELD_CONTACT_EMAIL", ""),
         # Web Push (B2). Make a pair with `python -m scripts.vapid_keys`. Empty turns push off.
+        # The site's address, for links the bot sends. Set by Docker Compose's HEATSHIELD_DOMAIN.
+        public_url=f"https://{env['HEATSHIELD_DOMAIN']}" if env.get("HEATSHIELD_DOMAIN") else "",
         vapid_public_key=env.get("VAPID_PUBLIC_KEY", ""),
         vapid_private_key=env.get("VAPID_PRIVATE_KEY", ""),
     )

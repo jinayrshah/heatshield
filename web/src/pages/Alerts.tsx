@@ -13,6 +13,18 @@ export function AlertsPage({ prefs }: { prefs: Prefs }) {
   const [user, setUser] = useState<User | null>(null)
   const [error, setError] = useState('')
 
+  // A saved "keep my account" link (?key=) or a one-use link from the Telegram bot (?restore=).
+  useEffect(() => {
+    const params = new URLSearchParams(location.hash.split('?')[1] ?? '')
+    const key = params.get('key')
+    const code = params.get('restore')
+    if (!key && !code) return
+    history.replaceState(null, '', '#/alerts') // keep the secret out of the address bar and history
+    if (key) setToken(key)
+    else if (code) api.restore(code).then((r) => { setToken(r.token); setUser(r.user) }, (e: Error) => setError(e.message))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   useEffect(() => {
     if (!token) return
     api.me(token).then(setUser, (e: ApiError) => {
@@ -238,6 +250,8 @@ function Account({ token, user, setUser, onDeleted }: { token: string; user: Use
         </ul>
       </Card>
 
+      <KeepAccount token={token} />
+
       <Card title="Inbox" aside={<button className="btn btn-quiet" onClick={loadAlerts}>Refresh</button>}>
         {alerts === null && <Loading what="alerts" />}
         {alerts?.length === 0 && <p className="muted">No alerts yet. Your first one arrives at 06:00, or press "Send me today's alert now".</p>}
@@ -349,5 +363,33 @@ function PushRow({ token, user, onChange }: { token: string; user: User; onChang
       {control}
       <span className="hint">{note || (user.push.devices > 0 ? `${hint} On for ${user.push.devices} device${user.push.devices > 1 ? 's' : ''}.` : hint)}</span>
     </li>
+  )
+}
+
+function KeepAccount({ token }: { token: string }) {
+  const [shown, setShown] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const link = `${location.origin}/#/alerts?key=${token}`
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+    } catch {
+      setShown(true)
+    }
+  }
+  return (
+    <Card title="Keep my account on a new phone">
+      <p>
+        There is no password. This browser remembers you. If you clear it or change phones, open your private link
+        to get your alerts and settings back. On Telegram you can also send <strong>/web</strong> to the bot.
+      </p>
+      <div className="btn-row">
+        <button className="btn" onClick={copy}>{copied ? 'Link copied' : 'Copy my private link'}</button>
+        <button className="btn btn-quiet" onClick={() => setShown(!shown)} aria-expanded={shown}>{shown ? 'Hide link' : 'Show link'}</button>
+      </div>
+      {shown && <p className="hint" style={{ wordBreak: 'break-all' }}>{link}</p>}
+      <p className="hint">Keep it private: anyone with this link can see and change your alerts. Save it in your notes or password manager.</p>
+    </Card>
   )
 }

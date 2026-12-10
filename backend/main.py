@@ -145,6 +145,10 @@ class PushSubscribe(BaseModel):
         return v
 
 
+class Restore(BaseModel):
+    code: str = Field(max_length=64)
+
+
 class PushUnsubscribe(BaseModel):
     endpoint: str = Field(max_length=1024)
 
@@ -511,6 +515,16 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         accounts.record_consent(user, datetime.now(timezone.utc))
         session.add(user)
         session.commit()
+        return {"token": token, "user": user_json(user)}
+
+    @app.post("/api/restore")
+    def restore(body: Restore, request: Request, session: Session = Depends(db)):
+        """Open an account on this device with a code from the bot's /web command."""
+        state.limiter.check(request, "restore")
+        found = accounts.redeem_restore_code(session, body.code, datetime.now(timezone.utc))
+        if found is None:
+            raise HTTPException(400, "That link has expired or was already used. Send /web to the Telegram bot for a new one.")
+        user, token = found
         return {"token": token, "user": user_json(user)}
 
     @app.get("/api/me")

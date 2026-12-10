@@ -73,6 +73,9 @@ class User(Base):
     # Retention: accounts with no activity for 12 months are warned once, then deleted.
     last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     inactivity_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # One-use code from the bot's /web command to open this account on another device.
+    restore_hash: Mapped[str] = mapped_column(String(64), default="", server_default="")
+    restore_expires: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     alerts: Mapped[list["Alert"]] = relationship(back_populates="user", cascade="all, delete-orphan")
     push_subscriptions: Mapped[list["PushSubscription"]] = relationship(

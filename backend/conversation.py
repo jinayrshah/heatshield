@@ -56,6 +56,7 @@ HELP = "\n".join(
         "/plan  best time for a job",
         "/unwell  someone feels ill in the heat",
         "/settings  place, work, hours, alerts",
+        "/web  open your account on the website",
         "/pause  stop alerts for now, /resume  start again",
         "/stop  delete all your data",
         "",
@@ -275,6 +276,8 @@ class Conversation:
             ]
         if command == "/settings":
             return self._settings_menu(conv, user)
+        if command == "/web":
+            return self._web_link(user)
         if command == "/pause":
             user.paused = True
             return [Reply("Alerts are paused. Send /resume to start them again.")]
@@ -282,6 +285,18 @@ class Conversation:
             user.paused = False
             return [Reply("Alerts are on again.")]
         return [Reply("I do not know that command.\n\n" + HELP)]
+
+    def _web_link(self, user: User) -> list[Reply]:
+        if site := self.settings.public_url:
+            code = accounts.new_restore_code(user, self.clock())
+            return [
+                Reply(
+                    f"Open this link to see your alerts and settings on the website:\n{site}/#/alerts?restore={code}\n\n"
+                    f"It works once, for {accounts.RESTORE_MINUTES} minutes. Do not share it. "
+                    "Opening it signs the website out on your other phones."
+                )
+            ]
+        return [Reply("The website link is not set up on this server yet.")]
 
     def _start(self, session: Session, conv: ConversationRow, user: User | None, msg: Incoming, code: str) -> list[Reply]:
         if code and msg.channel == "telegram":

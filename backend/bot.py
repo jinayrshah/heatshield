@@ -118,6 +118,7 @@ COMMANDS = [
     ("plan", "Best time for a job"),
     ("unwell", "Someone feels ill in the heat"),
     ("settings", "Place, work, hours, alerts"),
+    ("web", "Open your account on the website"),
     ("pause", "Stop alerts for now"),
     ("resume", "Start alerts again"),
     ("stop", "Delete all your data"),
