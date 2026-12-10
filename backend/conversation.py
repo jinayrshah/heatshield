@@ -65,6 +65,7 @@ HELP = "\n".join(
 PRIVACY = (
     "HeatShield stores your area (to about 1 km, never your exact location), your work type and hours, "
     "and this chat's number, only to send you alerts. It is guidance, not medical advice. "
+    "Alerts are kept 90 days. An account unused for a year is deleted after one warning. "
     "You can delete everything at any time with /stop."
 )
 HOUR_CHOICES = [("6 am to 2 pm", 6, 14), ("8 am to 6 pm", 8, 18), ("9 am to 9 pm", 9, 21), ("2 pm to 10 pm", 14, 22)]
@@ -180,6 +181,9 @@ class Conversation:
         with self.sessions() as session:
             conv = self._conversation(session, msg)
             user = self._user(session, msg)
+            if user is not None:
+                user.last_active_at = self.clock()
+                user.inactivity_warned_at = None
             replies = self._route(session, conv, user, msg)
             gone = inspect(conv)
             if not (gone.deleted or gone.was_deleted or conv in session.deleted):  # /stop, cancel
@@ -479,6 +483,7 @@ class Conversation:
             ward = wards.ward_at(place["lat"], place["lon"])
             user.area_label = f"{ward['areas']} ({ward['ward']} ward)" if ward else f"{place['lat']:.2f}, {place['lon']:.2f}"
         accounts.set_new_to_heat(user, d["new_to_heat"])
+        accounts.record_consent(user, self.clock())
         session.add(user)
         self._set(conv, "")
         return [

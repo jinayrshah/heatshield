@@ -27,6 +27,13 @@ def _drop_a2_index(engine) -> None:
         conn.execute(text("drop index uq_users_telegram_chat"))
 
 
+def _drop_a5_columns(engine) -> None:
+    """Consent and retention columns came with A5 (revision 0004)."""
+    with engine.begin() as conn:
+        for col in ("consent_at", "policy_version", "last_active_at", "inactivity_warned_at"):
+            conn.execute(text(f"alter table users drop column {col}"))
+
+
 def test_migrated_sqlite_schema_matches_models():
     engine = make_engine("sqlite:///:memory:")
     migrate(engine)
@@ -49,6 +56,7 @@ def test_database_made_before_migrations_is_adopted_and_keeps_rows(tmp_path):
     first = [Base.metadata.tables[t] for t in ("users", "alerts", "counters", "job_runs")]
     Base.metadata.create_all(legacy, tables=first)
     _drop_a2_index(legacy)
+    _drop_a5_columns(legacy)
     with legacy.begin() as conn:
         conn.execute(Counter.__table__.insert().values(key="alerts_sent", value=7))
     legacy.dispose()
@@ -66,24 +74,26 @@ def test_database_made_with_collector_tables_is_adopted_at_0002(tmp_path):
     tables = ("users", "alerts", "counters", "job_runs", "stations", "observations", "forecast_archive")
     Base.metadata.create_all(legacy, tables=[Base.metadata.tables[t] for t in tables])
     _drop_a2_index(legacy)
+    _drop_a5_columns(legacy)
     legacy.dispose()
     sessions = make_session_factory(url)
     engine = sessions.kw["bind"]
     assert _diff(engine) == []
     with engine.connect() as conn:
-        assert conn.scalar(text("select version_num from alembic_version")) == "0003"
+        assert conn.scalar(text("select version_num from alembic_version")) == "0004"
 
 
 def test_database_made_with_every_table_is_adopted_at_0003(tmp_path):
     url = f"sqlite:///{tmp_path / 'a2.db'}"
     legacy = make_engine(url)
     Base.metadata.create_all(legacy)  # everything, including the A2 conversations table
+    _drop_a5_columns(legacy)
     legacy.dispose()
     sessions = make_session_factory(url)
     engine = sessions.kw["bind"]
     assert _diff(engine) == []
     with engine.connect() as conn:
-        assert conn.scalar(text("select version_num from alembic_version")) == "0003"
+        assert conn.scalar(text("select version_num from alembic_version")) == "0004"
 
 
 @pytest.mark.skipif(not POSTGRES_URL, reason="set HEATSHIELD_TEST_POSTGRES_URL to an empty Postgres database")

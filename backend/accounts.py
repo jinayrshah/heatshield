@@ -15,6 +15,16 @@ from .db import Conversation, User
 from .weather import LocationForecast
 
 NEW_TO_HEAT_DAYS = 14
+# Version of the privacy notice (web/src/pages/Privacy.tsx and the bot's PRIVACY
+# text). Change it whenever either text changes, so stored consent says which one
+# the person agreed to.
+POLICY_VERSION = "2026-12-10"
+
+
+def record_consent(user: User, now: datetime) -> None:
+    user.consent_at = now
+    user.policy_version = POLICY_VERSION
+    user.last_active_at = now
 
 
 def hash_token(token: str) -> str:

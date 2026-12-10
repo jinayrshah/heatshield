@@ -34,6 +34,7 @@ from .conversation import Conversation
 from .hardening import HardeningMiddleware, RateLimiter, unhandled_error
 from .db import Alert, Counter, JobRun, User, make_session_factory
 from .collect import run_collect, station_status
+from .retention import run_retention
 from .jobs import notify_operator, run_tick, user_view
 from .messaging import build_channels, dispatch, render_morning
 from .service import LEVEL_INFO, WORKLOAD_INFO, WORKLOADS, current_row, day_summaries, hour_rows, plan_windows
@@ -113,6 +114,8 @@ class SignUp(BaseModel):
     work_end: int = Field(default=18, ge=1, le=24)
     new_to_heat: bool = False
     whatsapp_number: str = Field(default="", max_length=20)
+    # The person ticked "I have read the privacy notice" (DPDP Act 2023 consent).
+    accept_privacy: bool = False
 
     @field_validator("whatsapp_number")
     @classmethod
@@ -175,6 +178,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
                     state.sessions, settings, notify=lambda text: notify_operator(state.channels, settings, text)
                 )
                 scheduler.add_job(collect_job, "cron", minute=15, id="collect", max_instances=1, coalesce=True)
+            retention = lambda: run_retention(state.sessions, state.channels)  # noqa: E731
+            scheduler.add_job(retention, "cron", hour=21, minute=40, id="retention", max_instances=1, coalesce=True)  # 03:10 IST
             scheduler.start()
             state.scheduler = scheduler
         yield
@@ -210,6 +215,13 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         user = session.scalar(select(User).where(User.token_hash == accounts.hash_token(token))) if token else None
         if user is None:
             raise HTTPException(401, "Sign up or sign in again on this device.")
+        now = datetime.now(timezone.utc)
+        last = user.last_active_at
+        if last is not None and last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        if last is None or now - last > timedelta(hours=1) or user.inactivity_warned_at:
+            user.last_active_at, user.inactivity_warned_at = now, None  # at most one write an hour
+            session.commit()
         return user
 
     def user_json(user: User) -> dict:
@@ -438,6 +450,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
     @app.post("/api/users", status_code=201)
     def sign_up(body: SignUp, request: Request, session: Session = Depends(db)):
         state.limiter.check(request, "signup", "signup_day")
+        if not body.accept_privacy:
+            raise HTTPException(422, "Please read the privacy notice and tick the box to agree.")
         check_hours(body.work_start, body.work_end)
         user, token = accounts.new_user(
             name=body.name.strip(),
@@ -449,6 +463,7 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         )
         apply_location(user, body.lat, body.lon, body.area_label)
         set_new_to_heat(user, body.new_to_heat)
+        accounts.record_consent(user, datetime.now(timezone.utc))
         session.add(user)
         session.commit()
         return {"token": token, "user": user_json(user)}

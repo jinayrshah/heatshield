@@ -96,6 +96,10 @@ def test_sign_up_by_typing_the_area(bot, sessions):
     assert (u.telegram_chat_id, u.workload, u.work_start, u.work_end) == (CHAT, "moderate", 8, 18)
     assert u.area_label == "Kurla, Mumbai (L ward)"
     assert u.new_to_heat_until is not None and u.token_hash and u.telegram_link_code
+    # Consent is recorded with the privacy-notice version (A5, DPDP Act 2023).
+    from backend.accounts import POLICY_VERSION
+
+    assert u.consent_at is not None and u.policy_version == POLICY_VERSION
 
 
 def test_shared_location_is_stored_as_a_1km_cell_not_the_exact_point(bot, sessions):

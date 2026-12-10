@@ -21,7 +21,7 @@ def client(settings, store, monkeypatch):
 
 
 def sign_up(client, **extra) -> dict:
-    r = client.post("/api/users", json={"lat": LAT, "lon": LON, **extra})
+    r = client.post("/api/users", json={"accept_privacy": True, "lat": LAT, "lon": LON, **extra})
     assert r.status_code == 201, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 
@@ -113,7 +113,7 @@ def test_water_points_from_overpass_and_clean_error_when_it_is_down(client, monk
 
 
 def test_sign_up_stores_only_the_cell_and_labels_the_ward(client):
-    r = client.post("/api/users", json={"lat": 19.08763, "lon": 72.88671, "new_to_heat": True})
+    r = client.post("/api/users", json={"accept_privacy": True, "lat": 19.08763, "lon": 72.88671, "new_to_heat": True})
     user = r.json()["user"]
     assert (user["lat"], user["lon"]) == (19.09, 72.89)
     assert user["area_label"] == "Kurla, Saki Naka (L ward)"
