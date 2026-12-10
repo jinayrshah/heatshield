@@ -116,3 +116,10 @@ browser's push service, signed with our VAPID key. A 404 or 410 answer deletes
 the subscription. `web/public/sw.js` shows the notification, and also serves
 the app shell and the last forecast when the network is down, marked with an
 `X-HeatShield-Offline` header that the page turns into a warning.
+
+## Raw ECMWF archive (A4)
+
+`backend/ecmwf.py` runs daily in the scheduler. It reads each step's `.index`,
+downloads only six surface fields by byte range, decodes them with `eccodes`,
+keeps the values at the station cells and drops the rest. Rows go into
+`forecast_archive` with source `ecmwf-ifs-0p25`. See `docs/data/ecmwf-open-data.md`.

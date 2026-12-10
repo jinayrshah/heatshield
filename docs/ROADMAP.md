@@ -89,7 +89,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | A1 | Fix and validate WBGT in low wind | — | ☑ |
 | A2 | Telegram bot | H1 | ☑ live on Telegram since 10 Dec 2026 (webhook) |
 | A3 | Deploy with migrations and monitoring | H3, A2 preferred | ◐ live since 10 Dec 2026 at `https://85-211-249-219.sslip.io` (Azure VM, Malaysia West), HTTPS, Telegram webhook and UptimeRobot working; still to record: restore test and stopped-job alarm |
-| A4 | Station and forecast data collector | H4 (partly) | ◐ VABB and forecast archive built; CPCB waits on H4; ECMWF raw archive and Meteostat history to do |
+| A4 | Station and forecast data collector | H4 (partly) | ◐ VABB, forecast archive and raw ECMWF archive built; CPCB and Meteostat history to do (both unreachable from the build sandbox, so unverified) |
 | A5 | Public-launch hardening and privacy | A3 | ◐ code done; doctor review (H12) pending |
 | B1 | WhatsApp, on a shared conversation core | H2, A2 | ☐ |
 | B2 | Web push notifications and offline shell | A3 | ◐ code done; Android Chrome check after deploy |
