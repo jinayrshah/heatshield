@@ -11,6 +11,7 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `hardening.py` | Security headers, body size limit, per-IP rate limits, generic error page. |
 | `logs.py` | JSON log format with redaction of tokens, numbers and coordinates. |
 | `retention.py` | Daily clean-up: alerts older than 90 days, warning then deletion of accounts unused for a year. |
+| `messaging.py` → `WebPushChannel` | Browser notifications (B2): encrypts and sends to each subscribed browser, deletes gone ones. |
 | `collect.py` | Hourly station observations (VABB METAR via IEM) and forecast archive, quality flags, back-fill. |
 | `jobs.py` | Alert job every 30 min: 06:00 morning alert, peak reminders, warm-night alert, heartbeat. |
 | `messaging.py` | Alert and chat text, and the web, Telegram and WhatsApp channels. |

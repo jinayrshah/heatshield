@@ -106,3 +106,13 @@ generic 500 handler. `backend/logs.py` writes redacted JSON logs.
 alerts and warns, then deletes, inactive accounts. `/api/admin/summary` feeds
 the operator page and returns counts only. Consent time and policy version are
 stored on `users` (migration 0004), and "delete my data" removes the whole row.
+
+## Browser notifications and offline (B2)
+
+`WebPushChannel` (in `backend/messaging.py`) sits beside the web, Telegram and
+WhatsApp channels. It encrypts each alert for every browser the account has
+subscribed (`push_subscriptions`, migration 0005) and posts it to that
+browser's push service, signed with our VAPID key. A 404 or 410 answer deletes
+the subscription. `web/public/sw.js` shows the notification, and also serves
+the app shell and the last forecast when the network is down, marked with an
+`X-HeatShield-Offline` header that the page turns into a warning.

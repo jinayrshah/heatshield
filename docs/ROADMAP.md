@@ -92,7 +92,7 @@ Mumbai's heat peaks March to May, so the pilot must be running by early March.
 | A4 | Station and forecast data collector | H4 (partly) | ◐ VABB and forecast archive built; CPCB waits on H4; ECMWF raw archive and Meteostat history to do |
 | A5 | Public-launch hardening and privacy | A3 | ◐ code done; doctor review (H12) pending |
 | B1 | WhatsApp, on a shared conversation core | H2, A2 | ☐ |
-| B2 | Web push notifications and offline shell | A3 | ☐ |
+| B2 | Web push notifications and offline shell | A3 | ◐ code done; Android Chrome check after deploy |
 | B3 | Team (supervisor) mode | A5 | ☐ |
 | B4 | Forecast accuracy page | A4 + 2 weeks of data | ☐ |
 | B5 | Weekly summary, return-to-heat, user-added water points | A5 | ☐ |

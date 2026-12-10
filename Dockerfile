@@ -21,6 +21,7 @@ RUN pip install -r requirements.txt
 COPY heatshield/ heatshield/
 COPY backend/ backend/
 COPY alembic.ini ./
+COPY scripts/ scripts/
 COPY --from=web /web/dist web/dist
 
 # Run as an unprivileged user.

@@ -293,3 +293,22 @@ Make the token long and random, for example `openssl rand -hex 24` (run it, copy
 it into a password manager, then paste it at the prompt). Open
 `https://<site>/#/admin` and paste the token there. The token is kept only for
 that browser tab.
+
+## Browser notifications (B2)
+
+On the **server** (`azureuser@heatshield:~/heatshield$`), after updating:
+
+```bash
+docker compose exec -T app python -m scripts.vapid_keys >> .env
+docker compose up -d
+```
+
+This writes `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` into `.env` without
+showing them. Do it once: new keys make every browser subscribe again.
+
+To check on an Android phone: open the site in Chrome, go to **My alerts**,
+press **Turn on notifications**, allow, then **Send me today's alert now**. A
+notification should appear even with Chrome closed.
+
+iPhone: Safari allows web notifications only for a site added to the Home
+Screen (iOS 16.4 or later). Share, Add to Home Screen, open it from there.

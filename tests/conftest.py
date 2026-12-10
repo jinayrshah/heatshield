@@ -30,6 +30,8 @@ def settings():
         whatsapp_template="",
         admin_token="",
         json_logs=False,
+        vapid_public_key="",
+        vapid_private_key="",
     )
 
 

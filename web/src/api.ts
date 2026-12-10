@@ -46,7 +46,8 @@ export interface Meta {
   sample_data: boolean
   workloads: { id: Workload; label: string; examples: string }[]
   levels: { id: Level; label: string; advice: string; water: string }[]
-  channels: { web: boolean; telegram: boolean; whatsapp: boolean }
+  channels: { web: boolean; telegram: boolean; whatsapp: boolean; push: boolean }
+  push_public_key: string
   warm_night_c: number
   privacy: { policy_version: string; contact_email: string; telegram_bot: string }
 }
@@ -65,6 +66,7 @@ export interface User {
   paused: boolean; morning_alerts: boolean; peak_reminders: boolean; warm_night_alerts: boolean
   telegram: { connected: boolean; available: boolean; link: string | null }
   whatsapp: { number: string; available: boolean }
+  push: { devices: number; available: boolean }
 }
 export interface AlertItem { id: number; kind: string; level: Level; title: string; body: string; created_at: string; deliveries: Record<string, string> }
 export interface SafetyStep {
@@ -97,6 +99,13 @@ export class ApiError extends Error {
   }
 }
 
+/** Set when the service worker answered from its saved copy because the network failed. */
+export let offlineSince: string | null = null
+function noteOffline(savedAt: string) {
+  offlineSince = savedAt || 'unknown'
+  window.dispatchEvent(new CustomEvent('heatshield-offline', { detail: offlineSince }))
+}
+
 type Params = Record<string, string | number | boolean | undefined>
 
 async function request<T>(method: string, path: string, opts: { params?: Params; body?: unknown; token?: string } = {}): Promise<T> {
@@ -115,6 +124,8 @@ async function request<T>(method: string, path: string, opts: { params?: Params;
   } catch {
     throw new ApiError(0, 'Could not reach HeatShield. Check your internet connection and try again.')
   }
+  const offline = resp.headers.get('X-HeatShield-Offline')
+  if (offline !== null) noteOffline(offline)
   if (resp.status === 204) return undefined as T
   const data = await resp.json().catch(() => null)
   if (!resp.ok) {
@@ -145,6 +156,8 @@ export const api = {
   me: (token: string) => request<User>('GET', '/me', { token }),
   updateMe: (token: string, body: Record<string, unknown>) => request<User>('PATCH', '/me', { token, body }),
   deleteMe: (token: string) => request<void>('DELETE', '/me', { token }),
+  pushSubscribe: (token: string, sub: PushSubscriptionJSON) => request<void>('POST', '/me/push', { token, body: sub }),
+  pushRemove: (token: string, endpoint: string) => request<void>('POST', '/me/push/remove', { token, body: { endpoint } }),
   adminSummary: (token: string) => request<AdminSummary>('GET', '/admin/summary', { token }),
   myAlerts: (token: string) => request<{ alerts: AlertItem[] }>('GET', '/me/alerts', { token }),
   previewAlert: (token: string) => request<{ id: number; deliveries: Record<string, string> }>('POST', '/me/alerts/preview', { token }),

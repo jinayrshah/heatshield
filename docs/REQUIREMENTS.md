@@ -140,6 +140,8 @@ Decisions taken while building (change here if you disagree):
 | Retention (A5) | Sent alerts are deleted after 90 days. An account unused for 365 days gets one warning and is deleted 30 days later. Runs daily at 03:10 IST |
 | Operator page (A5) | `/#/admin`, opened with `ADMIN_TOKEN`; counts only, no personal data. Disabled (404) when the token is not set |
 | Logs (A5) | JSON lines; tokens, secrets, phone-like numbers and coordinates are redacted and stack traces are reduced to the error type |
+| Browser notifications (B2) | Web Push with our own VAPID keys (no third-party account). A browser's subscription is stored per account (at most 5) and deleted with "delete my data" or when the push service says it is gone. iPhone: only for the site added to the Home Screen (iOS 16.4+) |
+| Offline (B2) | A service worker keeps the app shell and only the last forecast, city map and meta response. Offline, the page shows that copy under a warning with the time it was saved; it is never shown as current. Accounts, alerts and search are never cached |
 
 ## 8. Open questions
 

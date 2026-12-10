@@ -32,7 +32,7 @@ from .config import Settings, get_settings
 from .content import EMERGENCY_NUMBERS, SYMPTOM_FLOW
 from .conversation import Conversation
 from .hardening import HardeningMiddleware, RateLimiter, unhandled_error
-from .db import Alert, Counter, JobRun, User, make_session_factory
+from .db import Alert, Counter, JobRun, PushSubscription, User, make_session_factory
 from .collect import run_collect, station_status
 from .logs import setup_logging
 from .retention import run_retention
@@ -125,6 +125,30 @@ class SignUp(BaseModel):
         if v and not re.fullmatch(r"\+?[1-9]\d{7,14}", v):
             raise ValueError("enter the number with country code, for example +919812345678")
         return v
+
+
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=20, max_length=200)
+    auth: str = Field(min_length=8, max_length=100)
+
+
+class PushSubscribe(BaseModel):
+    endpoint: str = Field(max_length=1024)
+    keys: PushKeys
+
+    @field_validator("endpoint")
+    @classmethod
+    def https_only(cls, v: str) -> str:
+        if not v.startswith("https://"):
+            raise ValueError("A push endpoint must be an https address.")
+        return v
+
+
+class PushUnsubscribe(BaseModel):
+    endpoint: str = Field(max_length=1024)
+
+
+MAX_PUSH_SUBSCRIPTIONS = 5
 
 
 class SettingsPatch(BaseModel):
@@ -251,6 +275,7 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             "warm_night_alerts": user.warm_night_alerts,
             "telegram": tg,
             "whatsapp": {"number": user.whatsapp_number, "available": settings.whatsapp_ready},
+            "push": {"devices": len(user.push_subscriptions), "available": settings.push_ready},
         }
 
     # ---------------------------------------------------------------- public
@@ -262,7 +287,13 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             "sample_data": settings.sample_data,
             "workloads": [{"id": w, **WORKLOAD_INFO[w]} for w in WORKLOADS],
             "levels": [{"id": k, **v} for k, v in LEVEL_INFO.items()],
-            "channels": {"web": True, "telegram": settings.telegram_ready, "whatsapp": settings.whatsapp_ready},
+            "channels": {
+                "web": True,
+                "telegram": settings.telegram_ready,
+                "whatsapp": settings.whatsapp_ready,
+                "push": settings.push_ready,
+            },
+            "push_public_key": settings.vapid_public_key if settings.push_ready else "",
             "warm_night_c": settings.warm_night_c,
             "privacy": {
                 "policy_version": accounts.POLICY_VERSION,
@@ -502,6 +533,34 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
     def delete_me(user: User = Depends(current_user), session: Session = Depends(db)):
         """Delete the account, every alert stored for it, and any chat state."""
         accounts.delete_account(session, user)
+
+    @app.post("/api/me/push", status_code=204)
+    def push_subscribe(body: PushSubscribe, user: User = Depends(current_user), session: Session = Depends(db)):
+        """Save this browser's push subscription. Re-subscribing moves it to this account."""
+        if not settings.push_ready:
+            raise HTTPException(503, "Browser notifications are not set up on this server.")
+        sub = session.scalar(select(PushSubscription).where(PushSubscription.endpoint == body.endpoint))
+        if sub is None:
+            sub = PushSubscription(endpoint=body.endpoint)
+            session.add(sub)
+        sub.user_id, sub.p256dh, sub.auth = user.id, body.keys.p256dh, body.keys.auth
+        session.flush()
+        # Keep the newest few browsers per account.
+        subs = session.scalars(
+            select(PushSubscription).where(PushSubscription.user_id == user.id).order_by(PushSubscription.id.desc())
+        ).all()
+        for old in subs[MAX_PUSH_SUBSCRIPTIONS:]:
+            session.delete(old)
+        session.commit()
+
+    @app.post("/api/me/push/remove", status_code=204)
+    def push_unsubscribe(body: PushUnsubscribe, user: User = Depends(current_user), session: Session = Depends(db)):
+        sub = session.scalar(
+            select(PushSubscription).where(PushSubscription.endpoint == body.endpoint, PushSubscription.user_id == user.id)
+        )
+        if sub is not None:
+            session.delete(sub)
+            session.commit()
 
     @app.get("/api/me/today")
     def my_today(user: User = Depends(current_user)):

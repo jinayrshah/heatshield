@@ -7,6 +7,8 @@ provider can be swapped or added without touching the alert logic.
 
 from __future__ import annotations
 
+import json
+
 from datetime import date, datetime
 from typing import Protocol
 
@@ -250,12 +252,67 @@ class WhatsAppChannel:
             raise DeliveryError(f"whatsapp rejected the message (HTTP {resp.status_code})")
 
 
+class WebPushChannel:
+    """Browser notifications through the browser vendor's push service (B2).
+
+    VAPID keys identify our server; there is no third-party account. A
+    subscription the push service reports as gone (HTTP 404 or 410) is deleted.
+    `post` is the HTTP sender, replaceable in tests.
+    """
+
+    name = "push"
+    GONE = (404, 410)
+
+    def __init__(self, public_key: str, private_key: str, subject: str, post=None, timeout: float = 15.0):
+        self.public_key, self.private_key, self.subject = public_key, private_key, subject
+        self.post = post
+        self.timeout = timeout
+
+    def ready_for(self, user: User) -> bool:
+        return bool(self.public_key and self.private_key and user.push_subscriptions)
+
+    def send(self, user: User, title: str, body: str) -> None:
+        from pywebpush import WebPushException, webpush
+
+        payload = json.dumps({"title": title, "body": body, "url": "/#/alerts"})
+        sent, failed = 0, []
+        for sub in list(user.push_subscriptions):
+            kwargs = {}
+            if self.post is not None:
+                kwargs["requests_session"] = self.post
+            try:
+                webpush(
+                    subscription_info={"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}},
+                    data=payload,
+                    vapid_private_key=self.private_key,
+                    vapid_claims={"sub": self.subject},
+                    ttl=6 * 3600,
+                    timeout=self.timeout,
+                    **kwargs,
+                )
+                sent += 1
+            except WebPushException as exc:
+                status = getattr(exc.response, "status_code", None)
+                if status in self.GONE:
+                    # The browser unsubscribed or the user cleared site data.
+                    user.push_subscriptions.remove(sub)
+                else:
+                    failed.append(str(status or "error"))
+            except Exception as exc:  # network errors; never log the endpoint
+                failed.append(type(exc).__name__)
+        if failed and not sent:
+            raise DeliveryError(f"push failed ({', '.join(failed)})")
+
+
 def build_channels(settings: Settings) -> list[Channel]:
     channels: list[Channel] = [WebChannel()]
     if settings.telegram_ready:
         channels.append(TelegramChannel(settings.telegram_bot_token))
     if settings.whatsapp_ready:
         channels.append(WhatsAppChannel(settings.whatsapp_token, settings.whatsapp_phone_id, settings.whatsapp_template))
+    if settings.push_ready:
+        subject = f"mailto:{settings.contact_email}" if settings.contact_email else "https://github.com/jinayrshah/heatshield"
+        channels.append(WebPushChannel(settings.vapid_public_key, settings.vapid_private_key, subject))
     return channels
 
 
