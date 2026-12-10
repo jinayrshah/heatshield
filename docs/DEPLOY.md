@@ -131,7 +131,7 @@ for 75 minutes, so an outside monitor notices a stuck job, not only a dead
 server.
 
 1. Sign up at uptimerobot.com (free plan).
-2. *New monitor* → HTTP(s) → URL `https://<domain>/api/health`, interval 5
+2. *New monitor* → HTTP(s) → URL `https://<domain>/api/health` (the free plan checks with HEAD, which the endpoint answers), interval 5
    minutes. Add your email (and the UptimeRobot app if you like) as the alert
    contact.
 3. Set `OPERATOR_TELEGRAM_CHAT_ID` in `.env` to your own Telegram chat id, so
