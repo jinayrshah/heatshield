@@ -392,7 +392,7 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         """Weather stations we collect, with the latest reading and its age."""
         return {"stations": station_status(session, datetime.now(timezone.utc))}
 
-    @app.get("/api/health")
+    @app.api_route("/api/health", methods=["GET", "HEAD"])  # HEAD: uptime monitors
     def health(session: Session = Depends(db)):
         last = session.scalar(select(JobRun).where(JobRun.job == "tick").order_by(JobRun.id.desc()).limit(1))
         last_ok = session.scalar(

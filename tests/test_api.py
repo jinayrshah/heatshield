@@ -200,6 +200,7 @@ def test_health_is_503_when_the_alert_job_is_stuck(client):
         session.commit()
     r = client.get("/api/health")
     assert r.status_code == 503
+    assert client.head("/api/health").status_code == 503  # UptimeRobot free uses HEAD
     assert r.json()["alert_job_healthy"] is False and r.json()["status"] == "alert_job_unhealthy"
 
     with state.sessions() as session:
@@ -207,4 +208,5 @@ def test_health_is_503_when_the_alert_job_is_stuck(client):
         session.commit()
     r = client.get("/api/health")
     assert r.status_code == 200 and r.json()["alert_job_healthy"] is True
+    assert client.head("/api/health").status_code == 200
     state.scheduler = None
