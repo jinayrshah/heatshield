@@ -48,6 +48,14 @@ export interface Meta {
   levels: { id: Level; label: string; advice: string; water: string }[]
   channels: { web: boolean; telegram: boolean; whatsapp: boolean }
   warm_night_c: number
+  privacy: { policy_version: string; contact_email: string; telegram_bot: string }
+}
+export interface AdminSummary {
+  job_runs: { job: string; started_at: string; ok: boolean; detail: string }[]
+  deliveries: Record<string, { sent: number; failed: number }>
+  users_by_ward: Record<string, number>
+  forecast_cells: { cached: number; stale: number }
+  stale_wards: string[]
 }
 export interface Place { label: string; lat: number; lon: number }
 export interface User {
@@ -137,6 +145,7 @@ export const api = {
   me: (token: string) => request<User>('GET', '/me', { token }),
   updateMe: (token: string, body: Record<string, unknown>) => request<User>('PATCH', '/me', { token, body }),
   deleteMe: (token: string) => request<void>('DELETE', '/me', { token }),
+  adminSummary: (token: string) => request<AdminSummary>('GET', '/admin/summary', { token }),
   myAlerts: (token: string) => request<{ alerts: AlertItem[] }>('GET', '/me/alerts', { token }),
   previewAlert: (token: string) => request<{ id: number; deliveries: Record<string, string> }>('POST', '/me/alerts/preview', { token }),
 }

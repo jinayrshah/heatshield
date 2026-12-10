@@ -31,8 +31,11 @@ from .bot import TelegramAPI, handle_update
 from .config import Settings, get_settings
 from .content import EMERGENCY_NUMBERS, SYMPTOM_FLOW
 from .conversation import Conversation
+from .hardening import HardeningMiddleware, RateLimiter, unhandled_error
 from .db import Alert, Counter, JobRun, User, make_session_factory
 from .collect import run_collect, station_status
+from .logs import setup_logging
+from .retention import run_retention
 from .jobs import notify_operator, run_tick, user_view
 from .messaging import build_channels, dispatch, render_morning
 from .service import LEVEL_INFO, WORKLOAD_INFO, WORKLOADS, current_row, day_summaries, hour_rows, plan_windows
@@ -61,6 +64,7 @@ class State:
         self.conversation = Conversation(self.sessions, self.store, settings, geocode=self.geocode)
         self.telegram_api = TelegramAPI(settings.telegram_bot_token) if settings.telegram_ready else None
         self.scheduler = None
+        self.limiter = RateLimiter()
         self._ttl_cache: dict[str, tuple[float, object]] = {}
         self._ttl_lock = threading.Lock()
 
@@ -111,6 +115,8 @@ class SignUp(BaseModel):
     work_end: int = Field(default=18, ge=1, le=24)
     new_to_heat: bool = False
     whatsapp_number: str = Field(default="", max_length=20)
+    # The person ticked "I have read the privacy notice" (DPDP Act 2023 consent).
+    accept_privacy: bool = False
 
     @field_validator("whatsapp_number")
     @classmethod
@@ -159,6 +165,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if settings.json_logs:
+            setup_logging()  # here, after uvicorn has set up its own loggers
         if settings.scheduler_enabled:
             from apscheduler.schedulers.background import BackgroundScheduler
 
@@ -173,6 +181,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
                     state.sessions, settings, notify=lambda text: notify_operator(state.channels, settings, text)
                 )
                 scheduler.add_job(collect_job, "cron", minute=15, id="collect", max_instances=1, coalesce=True)
+            retention = lambda: run_retention(state.sessions, state.channels)  # noqa: E731
+            scheduler.add_job(retention, "cron", hour=21, minute=40, id="retention", max_instances=1, coalesce=True)  # 03:10 IST
             scheduler.start()
             state.scheduler = scheduler
         yield
@@ -189,6 +199,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         redoc_url=None,
     )
     app.state.hs = state
+    app.add_middleware(HardeningMiddleware)
+    app.add_exception_handler(Exception, unhandled_error)
 
     def db():
         with state.sessions() as session:
@@ -206,6 +218,13 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         user = session.scalar(select(User).where(User.token_hash == accounts.hash_token(token))) if token else None
         if user is None:
             raise HTTPException(401, "Sign up or sign in again on this device.")
+        now = datetime.now(timezone.utc)
+        last = user.last_active_at
+        if last is not None and last.tzinfo is None:
+            last = last.replace(tzinfo=timezone.utc)
+        if last is None or now - last > timedelta(hours=1) or user.inactivity_warned_at:
+            user.last_active_at, user.inactivity_warned_at = now, None  # at most one write an hour
+            session.commit()
         return user
 
     def user_json(user: User) -> dict:
@@ -245,6 +264,11 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             "levels": [{"id": k, **v} for k, v in LEVEL_INFO.items()],
             "channels": {"web": True, "telegram": settings.telegram_ready, "whatsapp": settings.whatsapp_ready},
             "warm_night_c": settings.warm_night_c,
+            "privacy": {
+                "policy_version": accounts.POLICY_VERSION,
+                "contact_email": settings.contact_email,
+                "telegram_bot": settings.telegram_bot_username if settings.telegram_ready else "",
+            },
         }
 
     @app.get("/api/forecast")
@@ -332,13 +356,15 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         return JSONResponse(wards.geojson(), headers={"Cache-Control": "public, max-age=86400"})
 
     @app.get("/api/geocode")
-    def geocode(q: Annotated[str, Query(min_length=2, max_length=80)]):
+    def geocode(request: Request, q: Annotated[str, Query(min_length=2, max_length=80)]):
+        state.limiter.check(request, "geocode")
         results, remote_ok = state.geocode_with_status(q)
         return {"results": results, "remote_ok": remote_ok}
 
     @app.get("/api/water")
-    def water(lat: Lat, lon: Lon, radius_m: Annotated[int, Query(ge=200, le=3000)] = 1500):
+    def water(request: Request, lat: Lat, lon: Lon, radius_m: Annotated[int, Query(ge=200, le=3000)] = 1500):
         """Drinking water, shelters and hospitals near a point, from OpenStreetMap."""
+        state.limiter.check(request, "water")
         clat, clon = cell_of(lat, lon)
         query = (
             f"[out:json][timeout:20];("
@@ -430,7 +456,10 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             raise HTTPException(422, "Work must end after it starts.")
 
     @app.post("/api/users", status_code=201)
-    def sign_up(body: SignUp, session: Session = Depends(db)):
+    def sign_up(body: SignUp, request: Request, session: Session = Depends(db)):
+        state.limiter.check(request, "signup", "signup_day")
+        if not body.accept_privacy:
+            raise HTTPException(422, "Please read the privacy notice and tick the box to agree.")
         check_hours(body.work_start, body.work_end)
         user, token = accounts.new_user(
             name=body.name.strip(),
@@ -442,6 +471,7 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         )
         apply_location(user, body.lat, body.lon, body.area_label)
         set_new_to_heat(user, body.new_to_heat)
+        accounts.record_consent(user, datetime.now(timezone.utc))
         session.add(user)
         session.commit()
         return {"token": token, "user": user_json(user)}
@@ -504,7 +534,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         }
 
     @app.post("/api/me/alerts/preview", status_code=201)
-    def preview_alert(user: User = Depends(current_user), session: Session = Depends(db)):
+    def preview_alert(request: Request, user: User = Depends(current_user), session: Session = Depends(db)):
+        state.limiter.check(request, "preview")
         """Send today's morning alert right now, on every connected channel."""
         try:
             fc, today, rows, days = user_view(user, state.store, settings, datetime.now(timezone.utc))
@@ -517,6 +548,47 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         slot = datetime.now(timezone.utc).strftime("%H%M%S%f")
         alert = dispatch(session, state.channels, user, "test", today, slot, day["level"], title, body)
         return {"id": alert.id, "deliveries": alert.deliveries}
+
+    # ------------------------------------------------------------- operator
+
+    def require_admin(authorization: Annotated[str, Header()] = "") -> None:
+        token = authorization.removeprefix("Bearer ").strip()
+        expected = settings.admin_token
+        if not expected:
+            raise HTTPException(404)
+        if not token or not hmac.compare_digest(token.encode(), expected.encode()):
+            raise HTTPException(401, "Wrong admin token.")
+
+    @app.get("/api/admin/summary", include_in_schema=False, dependencies=[Depends(require_admin)])
+    def admin_summary(session: Session = Depends(db)):
+        """Operator view: jobs, delivery failures, users per ward, stale forecasts.
+        Counts only; no names, chat ids, numbers or locations."""
+        runs = session.scalars(select(JobRun).order_by(JobRun.id.desc()).limit(40))
+        counters = {c.key: c.value for c in session.scalars(select(Counter))}
+        by_ward: dict[str, int] = {}
+        for lat, lon in session.execute(select(User.cell_lat, User.cell_lon)):
+            ward = wards.ward_at(lat, lon)
+            key = ward["ward"] if ward else "outside Mumbai"
+            by_ward[key] = by_ward.get(key, 0) + 1
+        cells = state.store.cache_status()
+        stale_wards = sorted(
+            {(wards.ward_at(c[0], c[1]) or {}).get("ward") or "outside Mumbai" for c, age, stale in cells
+             if stale or age > 2 * state.store.ttl_s}
+        )
+
+        def aware(dt: datetime) -> str:
+            return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).isoformat()
+
+        return {
+            "job_runs": [{"job": r.job, "started_at": aware(r.started_at), "ok": r.ok, "detail": r.detail} for r in runs],
+            "deliveries": {
+                ch: {"sent": counters.get(f"sent.{ch}", 0), "failed": counters.get(f"failed.{ch}", 0)}
+                for ch in sorted({k.split(".", 1)[1] for k in counters if k.startswith(("sent.", "failed."))})
+            },
+            "users_by_ward": dict(sorted(by_ward.items())),
+            "forecast_cells": {"cached": len(cells), "stale": sum(1 for _, a, s in cells if s or a > 2 * state.store.ttl_s)},
+            "stale_wards": stale_wards,
+        }
 
     # ------------------------------------------------------------- Telegram
 

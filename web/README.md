@@ -9,6 +9,8 @@ The HeatShield web app (React + TypeScript + Vite + MapLibre). Installable as a 
 | City map | All 24 BMC wards coloured by risk, 48-hour time slider, hotspot ranking, usage stats |
 | Feeling unwell | Step-by-step symptom check with first aid; water, shelters and hospitals near you |
 | My alerts | Sign up (no password), alerts inbox, Telegram / WhatsApp, settings, pause, delete my data |
+| Privacy, Terms | Plain-language notices (DPDP Act 2023); linked from the footer and the sign-up box |
+| Operator (`#/admin`) | Job runs, deliveries, users by ward, stale forecasts; needs `ADMIN_TOKEN`, counts only |
 
 ```bash
 npm install

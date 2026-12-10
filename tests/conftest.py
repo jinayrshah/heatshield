@@ -28,6 +28,8 @@ def settings():
         whatsapp_token="",
         whatsapp_phone_id="",
         whatsapp_template="",
+        admin_token="",
+        json_logs=False,
     )
 
 

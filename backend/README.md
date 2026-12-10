@@ -8,6 +8,9 @@ It also serves the built web app from `web/dist`, so one process runs everything
 | `main.py` | API routes (`/api/...`) and the web app. Interactive docs at `/api/docs`. |
 | `weather.py` | Open-Meteo client for any location, ~1 km cell cache, stale fallback, offline sample. |
 | `service.py` | Hourly rows, day summaries (dangerous hours, warm nights) and "plan a job". |
+| `hardening.py` | Security headers, body size limit, per-IP rate limits, generic error page. |
+| `logs.py` | JSON log format with redaction of tokens, numbers and coordinates. |
+| `retention.py` | Daily clean-up: alerts older than 90 days, warning then deletion of accounts unused for a year. |
 | `collect.py` | Hourly station observations (VABB METAR via IEM) and forecast archive, quality flags, back-fill. |
 | `jobs.py` | Alert job every 30 min: 06:00 morning alert, peak reminders, warm-night alert, heartbeat. |
 | `messaging.py` | Alert and chat text, and the web, Telegram and WhatsApp channels. |

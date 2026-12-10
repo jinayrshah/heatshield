@@ -67,6 +67,12 @@ class User(Base):
     telegram_link_code: Mapped[str] = mapped_column(String(32), default="", index=True)
     telegram_chat_id: Mapped[str] = mapped_column(String(32), default="")
     whatsapp_number: Mapped[str] = mapped_column(String(20), default="")
+    # A5 / DPDP Act 2023: when the person agreed, and to which version of the privacy notice.
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    policy_version: Mapped[str] = mapped_column(String(16), default="")
+    # Retention: accounts with no activity for 12 months are warned once, then deleted.
+    last_active_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    inactivity_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     alerts: Mapped[list["Alert"]] = relationship(back_populates="user", cascade="all, delete-orphan")
 

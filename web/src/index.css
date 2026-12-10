@@ -7,7 +7,7 @@
   --grid: #ece5da;
   --text: #2b1d14;
   --text-2: #5e4f43;
-  --muted: #85766a;
+  --muted: #6f6157;
   --accent: #b3401a;
   --accent-ink: #ffffff;
   --focus: #1f5fbf;
@@ -93,7 +93,7 @@ a { color: var(--accent); }
 .nav a { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px; color: var(--text-2); text-decoration: none; font-weight: 600; font-size: 0.92rem; white-space: nowrap; }
 .nav a:hover { background: var(--surface-2); color: var(--text); }
 .nav a.active { background: var(--surface); color: var(--accent); box-shadow: var(--shadow); }
-.sos { background: var(--extreme); color: #fff; font-weight: 700; padding: 8px 12px; border-radius: 10px; text-decoration: none; white-space: nowrap; font-size: 0.9rem; }
+.sos { background: #b3261e; color: #fff; font-weight: 700; padding: 8px 12px; border-radius: 10px; text-decoration: none; white-space: nowrap; font-size: 0.9rem; }
 .main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 24px 16px 96px; }
 .footer { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 24px 16px 100px; border-top: 1px solid var(--line); }
 .footer a { color: var(--text-2); }
@@ -155,7 +155,7 @@ input:focus, select:focus { border-color: var(--focus); outline: none; box-shado
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .btn-primary:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.06); }
-.btn-danger { background: var(--extreme); color: #fff; border-color: var(--extreme); }
+.btn-danger { background: #b3261e; color: #fff; border-color: #b3261e; }
 .btn-quiet { border-color: transparent; background: var(--surface-2); min-height: 36px; padding: 6px 12px; font-size: 0.9rem; }
 .btn-big { min-height: 52px; font-size: 1.05rem; padding: 12px 20px; }
 .btn-icon { width: 44px; padding: 0; flex: none; }
@@ -316,3 +316,6 @@ tbody tr { cursor: default; }
 
 .slider-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .slider-head .field-label { margin: 0; font-size: 1.05rem; }
+
+/* WCAG 1.4.1: links inside the map attribution must not rely on colour. */
+.maplibregl-ctrl .maplibregl-ctrl-attrib-inner a { text-decoration: underline !important; }
