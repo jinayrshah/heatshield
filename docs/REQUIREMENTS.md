@@ -142,6 +142,7 @@ Decisions taken while building (change here if you disagree):
 | Logs (A5) | JSON lines; tokens, secrets, phone-like numbers and coordinates are redacted and stack traces are reduced to the error type |
 | Browser notifications (B2) | Web Push with our own VAPID keys (no third-party account). A browser's subscription is stored per account (at most 5) and deleted with "delete my data" or when the push service says it is gone. iPhone: only for the site added to the Home Screen (iOS 16.4+) |
 | Offline (B2) | A service worker keeps the app shell and only the last forecast, city map and meta response. Offline, the page shows that copy under a warning with the time it was saved; it is never shown as current. Accounts, alerts and search are never cached |
+| Raw model archive (A4) | Once a day (10:05 UTC) the 00 UTC ECMWF IFS 0.25° open-data run is archived for the station cells, steps 0 to 48 h every 3 h, from ECMWF's AWS mirror (CC BY 4.0). Scoring only, never used for alerts. Adds `eccodes` (no account) |
 
 ## 8. Open questions
 

@@ -2,6 +2,7 @@
 
     python -m backend.collect run                          # one collection now
     python -m backend.collect backfill 2026-11-01 2026-11-30
+    python -m backend.collect ecmwf                        # raw ECMWF archive now
 
 Sources (see docs/data/ for what each one is, its limits and licence):
 
@@ -9,6 +10,8 @@ Sources (see docs/data/ for what each one is, its limits and licence):
   the Iowa Environmental Mesonet ASOS/AWOS archive, a free CSV service.
 * ``open-meteo``: the forecast we serve, stored for every station cell each
   time it is fetched, for the next 48 hours, so it can be scored later.
+* ``ecmwf-ifs-0p25``: raw ECMWF IFS open-data forecasts from the 00 UTC run,
+  every 3 hours to 48 h, once a day (``backend/ecmwf.py``).
 * ``open-meteo-historical``: Open-Meteo's Historical Forecast API, to back-fill
   forecasts for past days.
 
@@ -409,6 +412,11 @@ def main(argv: list[str]) -> int:
     sessions = make_session_factory(settings.database_url)
     if argv[:1] == ["run"]:
         print(run_collect(sessions, settings))
+        return 0
+    if argv[:1] == ["ecmwf"]:
+        from .ecmwf import run_ecmwf
+
+        print(run_ecmwf(sessions))
         return 0
     if argv[:1] == ["backfill"] and len(argv) == 3:
         print(backfill(sessions, date.fromisoformat(argv[1]), date.fromisoformat(argv[2])))

@@ -34,6 +34,7 @@ from .conversation import Conversation
 from .hardening import HardeningMiddleware, RateLimiter, unhandled_error
 from .db import Alert, Counter, JobRun, PushSubscription, User, make_session_factory
 from .collect import run_collect, station_status
+from .ecmwf import run_ecmwf
 from .logs import setup_logging
 from .retention import run_retention
 from .jobs import notify_operator, run_tick, user_view
@@ -205,6 +206,11 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
                     state.sessions, settings, notify=lambda text: notify_operator(state.channels, settings, text)
                 )
                 scheduler.add_job(collect_job, "cron", minute=15, id="collect", max_instances=1, coalesce=True)
+                # Raw ECMWF forecasts for the station cells, once a day after the 00 UTC run is published.
+                ecmwf_job = lambda: run_ecmwf(  # noqa: E731
+                    state.sessions, notify=lambda text: notify_operator(state.channels, settings, text)
+                )
+                scheduler.add_job(ecmwf_job, "cron", hour=10, minute=5, id="ecmwf", max_instances=1, coalesce=True)
             retention = lambda: run_retention(state.sessions, state.channels)  # noqa: E731
             scheduler.add_job(retention, "cron", hour=21, minute=40, id="retention", max_instances=1, coalesce=True)  # 03:10 IST
             scheduler.start()
