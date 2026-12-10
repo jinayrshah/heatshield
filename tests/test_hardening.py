@@ -1,0 +1,96 @@
+"""A5: rate limits, security headers, body size limit, no stack traces."""
+
+from backend.hardening import LIMITS, MAX_BODY_BYTES, RateLimiter
+from tests.test_api import LAT, LON, client, sign_up  # noqa: F401  (fixture)
+
+
+def from_ip(ip: str) -> dict:
+    return {"X-Forwarded-For": ip}
+
+
+def test_limiter_window_slides():
+    now = [0.0]
+    rl = RateLimiter({"x": (2, 10)}, clock=lambda: now[0])
+    assert rl.hit("x", "a") and rl.hit("x", "a")
+    assert not rl.hit("x", "a")
+    assert rl.hit("x", "b")  # other callers are not affected
+    now[0] = 10.0
+    assert rl.hit("x", "a")
+
+
+def test_sign_up_is_limited_per_ip(client):
+    n, _ = LIMITS["signup"]
+    body = {"lat": LAT, "lon": LON}
+    for _ in range(n):
+        assert client.post("/api/users", json=body, headers=from_ip("203.0.113.5")).status_code == 201
+    r = client.post("/api/users", json=body, headers=from_ip("203.0.113.5"))
+    assert r.status_code == 429 and "Too many" in r.json()["detail"]
+    assert client.post("/api/users", json=body, headers=from_ip("203.0.113.6")).status_code == 201
+
+
+def test_accounts_per_ip_per_day_are_capped(client):
+    state = client.app.state.hs
+    state.limiter.limits["signup"] = (1000, 3600)  # isolate the daily cap
+    n, _ = LIMITS["signup_day"]
+    for _ in range(n):
+        assert client.post("/api/users", json={"lat": LAT, "lon": LON}, headers=from_ip("198.51.100.1")).status_code == 201
+    assert client.post("/api/users", json={"lat": LAT, "lon": LON}, headers=from_ip("198.51.100.1")).status_code == 429
+
+
+def test_last_forwarded_address_is_the_one_counted(client):
+    # A caller cannot dodge the limit by putting fake addresses first; Caddy appends the real one last.
+    n, _ = LIMITS["signup"]
+    for i in range(n):
+        client.post("/api/users", json={"lat": LAT, "lon": LON}, headers=from_ip(f"10.0.0.{i}, 203.0.113.9"))
+    r = client.post("/api/users", json={"lat": LAT, "lon": LON}, headers=from_ip("10.9.9.9, 203.0.113.9"))
+    assert r.status_code == 429
+
+
+def test_geocode_water_and_preview_are_limited(client):
+    state = client.app.state.hs
+    for bucket, n in (("geocode", 3), ("water", 2), ("preview", 1)):
+        state.limiter.limits[bucket] = (n, 60)
+    for _ in range(3):
+        assert client.get("/api/geocode", params={"q": "Kurla"}).status_code == 200
+    assert client.get("/api/geocode", params={"q": "Kurla"}).status_code == 429
+    for _ in range(2):
+        assert client.get("/api/water", params={"lat": LAT, "lon": LON}).status_code != 429
+    assert client.get("/api/water", params={"lat": LAT, "lon": LON}).status_code == 429
+    auth = sign_up(client)
+    assert client.post("/api/me/alerts/preview", headers=auth).status_code == 201
+    assert client.post("/api/me/alerts/preview", headers=auth).status_code == 429
+
+
+def test_security_headers_on_api_and_errors(client):
+    for r in (client.get("/api/meta"), client.get("/api/me")):
+        assert r.headers["X-Content-Type-Options"] == "nosniff"
+        assert r.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
+        assert r.headers["X-Frame-Options"] == "DENY"
+        csp = r.headers["Content-Security-Policy"]
+        assert "default-src 'self'" in csp and "frame-ancestors 'none'" in csp
+        # Only the tile hosts are allowed besides ourselves.
+        hosts = {w.rstrip(";") for w in csp.split() if w.startswith("https://")}
+        assert hosts == {"https://tiles.openfreemap.org", "https://tile.openstreetmap.org"}
+
+
+def test_large_bodies_are_refused(client):
+    big = "x" * (MAX_BODY_BYTES + 1)
+    r = client.post("/api/users", content=big, headers={"Content-Type": "application/json"})
+    assert r.status_code == 413
+
+
+def test_no_stack_trace_in_responses(settings, store):
+    from fastapi.testclient import TestClient
+
+    from backend.main import create_app
+
+    app = create_app(settings, store)
+
+    @app.get("/api/boom")
+    def boom():
+        raise RuntimeError("secret detail /app/backend/main.py line 1")
+
+    with TestClient(app, raise_server_exceptions=False) as c:
+        r = c.get("/api/boom")
+    assert r.status_code == 500
+    assert "secret" not in r.text and "Traceback" not in r.text and "main.py" not in r.text

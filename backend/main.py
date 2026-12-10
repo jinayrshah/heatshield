@@ -31,6 +31,7 @@ from .bot import TelegramAPI, handle_update
 from .config import Settings, get_settings
 from .content import EMERGENCY_NUMBERS, SYMPTOM_FLOW
 from .conversation import Conversation
+from .hardening import HardeningMiddleware, RateLimiter, unhandled_error
 from .db import Alert, Counter, JobRun, User, make_session_factory
 from .collect import run_collect, station_status
 from .jobs import notify_operator, run_tick, user_view
@@ -61,6 +62,7 @@ class State:
         self.conversation = Conversation(self.sessions, self.store, settings, geocode=self.geocode)
         self.telegram_api = TelegramAPI(settings.telegram_bot_token) if settings.telegram_ready else None
         self.scheduler = None
+        self.limiter = RateLimiter()
         self._ttl_cache: dict[str, tuple[float, object]] = {}
         self._ttl_lock = threading.Lock()
 
@@ -189,6 +191,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         redoc_url=None,
     )
     app.state.hs = state
+    app.add_middleware(HardeningMiddleware)
+    app.add_exception_handler(Exception, unhandled_error)
 
     def db():
         with state.sessions() as session:
@@ -332,13 +336,15 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         return JSONResponse(wards.geojson(), headers={"Cache-Control": "public, max-age=86400"})
 
     @app.get("/api/geocode")
-    def geocode(q: Annotated[str, Query(min_length=2, max_length=80)]):
+    def geocode(request: Request, q: Annotated[str, Query(min_length=2, max_length=80)]):
+        state.limiter.check(request, "geocode")
         results, remote_ok = state.geocode_with_status(q)
         return {"results": results, "remote_ok": remote_ok}
 
     @app.get("/api/water")
-    def water(lat: Lat, lon: Lon, radius_m: Annotated[int, Query(ge=200, le=3000)] = 1500):
+    def water(request: Request, lat: Lat, lon: Lon, radius_m: Annotated[int, Query(ge=200, le=3000)] = 1500):
         """Drinking water, shelters and hospitals near a point, from OpenStreetMap."""
+        state.limiter.check(request, "water")
         clat, clon = cell_of(lat, lon)
         query = (
             f"[out:json][timeout:20];("
@@ -430,7 +436,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
             raise HTTPException(422, "Work must end after it starts.")
 
     @app.post("/api/users", status_code=201)
-    def sign_up(body: SignUp, session: Session = Depends(db)):
+    def sign_up(body: SignUp, request: Request, session: Session = Depends(db)):
+        state.limiter.check(request, "signup", "signup_day")
         check_hours(body.work_start, body.work_end)
         user, token = accounts.new_user(
             name=body.name.strip(),
@@ -504,7 +511,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         }
 
     @app.post("/api/me/alerts/preview", status_code=201)
-    def preview_alert(user: User = Depends(current_user), session: Session = Depends(db)):
+    def preview_alert(request: Request, user: User = Depends(current_user), session: Session = Depends(db)):
+        state.limiter.check(request, "preview")
         """Send today's morning alert right now, on every connected channel."""
         try:
             fc, today, rows, days = user_view(user, state.store, settings, datetime.now(timezone.utc))
