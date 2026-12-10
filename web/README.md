@@ -4,7 +4,7 @@ The HeatShield web app (React + TypeScript + Vite + MapLibre). Installable as a 
 
 | Page | What it does |
 |---|---|
-| Heat now | Risk right now, today's dangerous hours, hourly chart and table, 7-day outlook |
+| Heat now | Risk right now, today's dangerous hours, hourly chart and table, 7-day outlook, "Get heat alerts on Telegram" card |
 | Plan a job | Safest time windows for a job of N hours on a chosen day |
 | City map | All 24 BMC wards coloured by risk, 48-hour time slider, hotspot ranking, usage stats |
 | Feeling unwell | Step-by-step symptom check with first aid; water, shelters and hospitals near you |

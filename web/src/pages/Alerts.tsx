@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Prefs } from '../App'
 import { ApiError, api, type AlertItem, type Place, type User, type Workload } from '../api'
 import { WorkloadSelect } from '../components/Controls'
+import { TelegramCard } from '../components/TelegramCard'
 import { LocationPicker } from '../components/LocationPicker'
 import { Card, ErrorBox, Loading, RiskBadge, Toggle } from '../components/ui'
 import { ago, hourLabel, useStored } from '../lib'
@@ -28,6 +29,7 @@ export function AlertsPage({ prefs }: { prefs: Prefs }) {
         <p className="lede">A morning message with today's dangerous hours and your work and rest times, plus a reminder when it turns dangerous during your shift.</p>
       </div>
       {!token && <SignUp prefs={prefs} onDone={(t, u) => { setToken(t); setUser(u) }} />}
+      {!token && <TelegramCard />}
       {token && !user && !error && <Loading what="your account" />}
       {token && error && <ErrorBox message={error} />}
       {token && user && (
