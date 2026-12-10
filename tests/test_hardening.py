@@ -109,3 +109,29 @@ def test_sign_up_needs_privacy_consent_and_stores_its_version(client):
         user = s.scalar(select(User))
         assert user.policy_version == POLICY_VERSION and user.consent_at is not None
         assert user.last_active_at is not None
+
+
+def test_admin_page_needs_the_token_and_shows_counts_only(settings, store):
+    from dataclasses import replace
+
+    from fastapi.testclient import TestClient
+
+    from backend.main import create_app
+
+    with TestClient(create_app(settings, store)) as c:  # no ADMIN_TOKEN: the page does not exist
+        assert c.get("/api/admin/summary").status_code == 404
+    with TestClient(create_app(replace(settings, admin_token="s3cret-admin"), store)) as c:
+        assert c.get("/api/admin/summary").status_code == 401
+        assert c.get("/api/admin/summary", headers={"Authorization": "Bearer wrong"}).status_code == 401
+        r = c.post("/api/users", json={"lat": 19.08763, "lon": 72.88671, "accept_privacy": True, "name": "Ravi",
+                                       "whatsapp_number": "+919812345678"})
+        assert r.status_code == 201
+        c.get("/api/forecast", params={"lat": LAT, "lon": LON})
+        r = c.get("/api/admin/summary", headers={"Authorization": "Bearer s3cret-admin"})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["users_by_ward"] == {"L": 1}
+        assert body["forecast_cells"]["cached"] >= 1
+        text = r.text
+        for private in ("Ravi", "9812345678", "19.08", "72.88", "s3cret"):
+            assert private not in text

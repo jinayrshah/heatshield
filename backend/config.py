@@ -29,6 +29,8 @@ class Settings:
     whatsapp_token: str
     whatsapp_phone_id: str
     whatsapp_template: str
+    admin_token: str = ""
+    json_logs: bool = True
 
     @property
     def telegram_ready(self) -> bool:
@@ -59,4 +61,8 @@ def get_settings() -> Settings:
         whatsapp_token=env.get("WHATSAPP_TOKEN", ""),
         whatsapp_phone_id=env.get("WHATSAPP_PHONE_ID", ""),
         whatsapp_template=env.get("WHATSAPP_TEMPLATE", ""),
+        # Opens the operator page (/#/admin). Empty turns the page off.
+        admin_token=env.get("ADMIN_TOKEN", ""),
+        # One JSON object per log line, with tokens, numbers and coordinates removed.
+        json_logs=_flag("HEATSHIELD_JSON_LOGS", True),
     )

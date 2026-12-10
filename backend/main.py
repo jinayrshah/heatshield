@@ -34,6 +34,7 @@ from .conversation import Conversation
 from .hardening import HardeningMiddleware, RateLimiter, unhandled_error
 from .db import Alert, Counter, JobRun, User, make_session_factory
 from .collect import run_collect, station_status
+from .logs import setup_logging
 from .retention import run_retention
 from .jobs import notify_operator, run_tick, user_view
 from .messaging import build_channels, dispatch, render_morning
@@ -164,6 +165,8 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if settings.json_logs:
+            setup_logging()  # here, after uvicorn has set up its own loggers
         if settings.scheduler_enabled:
             from apscheduler.schedulers.background import BackgroundScheduler
 
@@ -540,6 +543,47 @@ def create_app(settings: Settings | None = None, store: ForecastStore | None = N
         slot = datetime.now(timezone.utc).strftime("%H%M%S%f")
         alert = dispatch(session, state.channels, user, "test", today, slot, day["level"], title, body)
         return {"id": alert.id, "deliveries": alert.deliveries}
+
+    # ------------------------------------------------------------- operator
+
+    def require_admin(authorization: Annotated[str, Header()] = "") -> None:
+        token = authorization.removeprefix("Bearer ").strip()
+        expected = settings.admin_token
+        if not expected:
+            raise HTTPException(404)
+        if not token or not hmac.compare_digest(token.encode(), expected.encode()):
+            raise HTTPException(401, "Wrong admin token.")
+
+    @app.get("/api/admin/summary", include_in_schema=False, dependencies=[Depends(require_admin)])
+    def admin_summary(session: Session = Depends(db)):
+        """Operator view: jobs, delivery failures, users per ward, stale forecasts.
+        Counts only; no names, chat ids, numbers or locations."""
+        runs = session.scalars(select(JobRun).order_by(JobRun.id.desc()).limit(40))
+        counters = {c.key: c.value for c in session.scalars(select(Counter))}
+        by_ward: dict[str, int] = {}
+        for lat, lon in session.execute(select(User.cell_lat, User.cell_lon)):
+            ward = wards.ward_at(lat, lon)
+            key = ward["ward"] if ward else "outside Mumbai"
+            by_ward[key] = by_ward.get(key, 0) + 1
+        cells = state.store.cache_status()
+        stale_wards = sorted(
+            {(wards.ward_at(c[0], c[1]) or {}).get("ward") or "outside Mumbai" for c, age, stale in cells
+             if stale or age > 2 * state.store.ttl_s}
+        )
+
+        def aware(dt: datetime) -> str:
+            return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).isoformat()
+
+        return {
+            "job_runs": [{"job": r.job, "started_at": aware(r.started_at), "ok": r.ok, "detail": r.detail} for r in runs],
+            "deliveries": {
+                ch: {"sent": counters.get(f"sent.{ch}", 0), "failed": counters.get(f"failed.{ch}", 0)}
+                for ch in sorted({k.split(".", 1)[1] for k in counters if k.startswith(("sent.", "failed."))})
+            },
+            "users_by_ward": dict(sorted(by_ward.items())),
+            "forecast_cells": {"cached": len(cells), "stale": sum(1 for _, a, s in cells if s or a > 2 * state.store.ttl_s)},
+            "stale_wards": stale_wards,
+        }
 
     # ------------------------------------------------------------- Telegram
 

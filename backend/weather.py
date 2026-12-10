@@ -186,6 +186,12 @@ class ForecastStore:
                         self._retry_at[c] = now + self.retry_s
             return [self._cache[c][1] for c in cells]
 
+    def cache_status(self) -> list[tuple[Cell, float, bool]]:
+        """(cell, age in seconds, stale) for every cached forecast (operator page)."""
+        with self._lock:
+            now = time.monotonic()
+            return [(c, now - ts, fc.stale) for c, (ts, fc) in self._cache.items()]
+
     def clear(self) -> None:
         with self._lock:
             self._cache.clear()
