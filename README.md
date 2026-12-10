@@ -7,26 +7,27 @@ outdoor workers how dangerous today's heat is *where they work*, and what to do
 about it — work/rest schedule, water, safe hours — by WhatsApp, SMS or voice call,
 in their own language, on any phone.
 
+**Live:** <https://85-211-249-219.sslip.io> · Telegram bot: search **HeatShield Mumbai** in Telegram, or open it from *My alerts* on the site.
+
 Unlike weather apps (air temperature / heat index) and district-level heat
 warnings, HeatShield uses **WBGT** (Wet Bulb Globe Temperature), the occupational
 heat-stress standard that accounts for humidity, sun, wind and workload — which
 matters enormously in humid coastal cities like Mumbai.
 
-## Status
+## Status (10 Dec 2026)
 
 | Part | State |
 |---|---|
-| WBGT physics engine (Liljegren 2008) | ✅ done. Globe, wet bulb and WBGT match Liljegren's own C code within 0.02 °C on 21 cases, including calm wind (0.13 m/s) in strong sun; the 10 m to 2 m wind step matches ECMWF `thermofeel` 2.3.0 exactly, and WBGT on 1008 recorded Mumbai hours matches it within 0.021 °C. See [`tests/reference/`](tests/reference/). Not yet compared with a real WBGT meter (roadmap R3). |
+| WBGT physics engine (Liljegren 2008) | ✅ done. Matches Liljegren's own C code within 0.02 °C and ECMWF `thermofeel` within 0.021 °C on 1008 Mumbai hours. See [`tests/reference/`](tests/reference/). Not yet compared with a real WBGT meter (roadmap R3) |
 | Risk engine (NIOSH / ISO 7243 limits, work/rest) | ✅ done |
-| Open-Meteo forecast → hourly WBGT CLI | ✅ done |
-| API, database, alert job (morning, peak, warm night), heartbeat | ✅ done — see [`backend/`](backend/) |
-| Web app: heat now, 7-day outlook, plan a job, Mumbai ward map, symptom check, water near me, sign-up and alerts inbox | ✅ done — see [`web/`](web/) |
-| Alert sending: web inbox, Telegram, WhatsApp Cloud API | ✅ senders done; needs bot token / Meta approval to go live |
-| Telegram bot (sign-up, commands, settings, first aid, delete) | ✅ done and tested offline; needs a BotFather token to go live (H1) |
-| Deployment (Docker, Postgres, HTTPS, backups, monitoring) | 🟡 ready to run, waiting for a VM — see [`docs/DEPLOY.md`](docs/DEPLOY.md) |
-| Station data collection | ✅ collector built (VABB airport and forecast archive); starts collecting once deployed |
-| Street-level ML downscaling | ⏳ planned — see [`ml/`](ml/) |
-| Team mode, weekly summary, regional languages, SMS / voice | ⏳ planned |
+| Web app: heat now, 7-day outlook, plan a job, ward map, symptom check, water near me, sign-up, alerts inbox | ✅ **live** |
+| Alerts: web inbox and Telegram | ✅ **live** |
+| Browser notifications and offline mode | ✅ built and deployed; Android phone test pending |
+| WhatsApp | ⏸ sender built; parked until Meta approval |
+| Hosting | ✅ **live** on an Azure for Students VM (Docker, Postgres, HTTPS via Caddy, nightly backups, UptimeRobot) — see [`docs/DEPLOY.md`](docs/DEPLOY.md) |
+| Security and privacy (rate limits, privacy notice, data retention, operator page) | ✅ built; doctor review of first-aid text still pending |
+| Data collection (airport METAR, forecast archive, raw ECMWF archive) | ✅ running on the server |
+| Accuracy page, street-level ML, team mode, regional languages, SMS / voice | ⏳ planned |
 | Low-cost WBGT sensor nodes | ⏸ parked — see [`firmware/`](firmware/) |
 
 What happens next, package by package: [`docs/ROADMAP.md`](docs/ROADMAP.md). Background: [`docs/PROPOSAL.md`](docs/PROPOSAL.md) · [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
