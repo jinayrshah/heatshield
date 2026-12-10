@@ -3,13 +3,13 @@
 # Migrations run when the app starts. Used by .github/workflows/deploy.yml and
 # can be run by hand from your laptop:
 #
-#   DEPLOY_HOST=203.0.113.7 DEPLOY_USER=ubuntu scripts/deploy.sh
+#   DEPLOY_HOST=203.0.113.7 DEPLOY_USER=azureuser scripts/deploy.sh
 #
 # Needs an ssh key that can log in to the VM (ssh-agent or ~/.ssh).
 set -euo pipefail
 
 host="${DEPLOY_HOST:?set DEPLOY_HOST to the VM address}"
-user="${DEPLOY_USER:-ubuntu}"
+user="${DEPLOY_USER:-azureuser}"
 path="${DEPLOY_PATH:-heatshield}"
 branch="${DEPLOY_BRANCH:-main}"
 

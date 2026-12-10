@@ -2,7 +2,7 @@
 
 This takes a fresh free VM to a public HTTPS address running the app, Postgres,
 nightly backups and the alert job. It assumes you have never run a server
-before. Budget about one hour. Everything here is free.
+before. Budget about one hour. Everything here is free on Azure for Students.
 
 What runs on the VM (all from [`docker-compose.yml`](../docker-compose.yml)):
 
@@ -18,28 +18,57 @@ Database changes are applied automatically: the app runs its migrations
 
 ## 1. Get a VM (roadmap task H3)
 
-Use **Oracle Cloud Always Free**: an Ampere (ARM) VM with Ubuntu 24.04. 1 OCPU and
-6 GB of memory is plenty; up to 4 OCPU / 24 GB is free. If sign-up or capacity
-fails, use a Google Cloud `e2-micro` (always free in some US regions) instead;
-the steps below are the same from step 2.
+Use **Azure for Students**: sign up with your college email, no credit card.
+It gives US$100 of credit for 12 months and never charges you; when the credit
+or the year runs out, things just stop until you renew (free, once a year while
+you are a student). Its free services include 750 hours a month (one VM running
+all month) of each of the B1s, B2pts v2 and B2ats v2 sizes, so the VM itself
+costs nothing. What can use credit is the public IP address (about US$3 to 4 a
+month), well inside US$100 for the year. Check *Cost Management* in the portal
+once a month.
 
-When creating the Oracle VM:
+1. Go to azure.microsoft.com/free/students → *Start free*, sign in with your
+   college email, and verify it.
+2. In portal.azure.com: *Virtual machines* → *Create* → *Azure virtual machine*.
+3. **Basics** tab:
+   - Subscription: *Azure for Students*. Resource group: *Create new* →
+     `heatshield`.
+   - Virtual machine name: `heatshield`.
+   - Region: **(Asia Pacific) Central India**. If it says the size is not
+     available there, try South India, then any region it allows.
+   - Image: **Ubuntu Server 24.04 LTS - x64 Gen2**.
+   - Size: *See all sizes* → **B2ats_v2** (2 vCPU, 1 GiB; free services). If it
+     is not offered, use **B1s**.
+   - Authentication: **SSH public key**. Username `azureuser`. Key source
+     *Generate new key pair*, name `heatshield-key`.
+   - Public inbound ports: *Allow selected ports* → tick **SSH (22), HTTP (80),
+     HTTPS (443)**. This opens them in the VM's network security group (NSG).
+4. **Disks** tab: OS disk type **Standard SSD**, size 64 GiB (also free).
+5. *Review + create* → *Create*. When asked, **Download private key and create
+   resource**. Keep `heatshield-key.pem` safe; it is the only way in, and Azure
+   cannot show it again.
+6. When it is ready, open the VM page and note the **Public IP address**.
+7. Give it a free name: on the VM page click the public IP → *Configuration* →
+   **DNS name label** `heatshield-mumbai` (any free name) → *Save*. The VM is
+   now also `heatshield-mumbai.centralindia.cloudapp.azure.com`.
 
-1. Image: **Canonical Ubuntu 24.04**. Shape: **VM.Standard.A1.Flex**.
-2. Add your SSH public key (or let Oracle make one and download it). Keep the
-   private key safe; it is the only way in.
-3. Create it, then note the **public IP address** on the instance page.
-4. Open ports 80 and 443 to the internet: instance page → the subnet → its
-   **security list** → *Add ingress rules*: source `0.0.0.0/0`, TCP, destination
-   port `80`; again for `443`.
+If you forgot to open 80 and 443 in step 3: VM page → *Networking* (or *Network
+settings*) → *Create port rule* → *Inbound port rule*: destination port `80`,
+protocol TCP, action Allow → *Add*. Do the same for `443`.
 
 ## 2. Log in and install Docker
 
-From your laptop (replace the IP; the user is `ubuntu` on Oracle's image):
+From your laptop (Windows: PowerShell; Mac/Linux: Terminal), in the folder with
+the key, replacing the IP:
 
 ```bash
-ssh ubuntu@203.0.113.7
+chmod 400 heatshield-key.pem          # Mac/Linux only: ssh refuses an open key
+ssh -i heatshield-key.pem azureuser@203.0.113.7
 ```
+
+On Windows, if ssh says the key's permissions are too open, right-click the
+file → Properties → Security → Advanced → *Disable inheritance* → remove every
+user except yourself.
 
 On the VM:
 
@@ -47,21 +76,27 @@ On the VM:
 sudo apt-get update && sudo apt-get -y upgrade
 curl -fsSL https://get.docker.com | sudo sh       # Docker's official installer
 sudo usermod -aG docker "$USER"                   # use docker without sudo
-exit                                              # log out and back in for that to apply
 ```
 
-Oracle's Ubuntu image also has its own firewall that blocks web traffic even
-after step 1.4. Open it on the VM:
+The VM has only 1 GiB of memory, which is not enough to build the web app. Add
+2 GiB of swap (disk used as spare memory) once:
 
 ```bash
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
-sudo iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
-sudo netfilter-persistent save
+sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+exit                                              # log out and back in for the docker group
 ```
+
+Azure's Ubuntu image has no extra firewall: the NSG rules from step 1 are all
+that is needed.
 
 ## 3. Pick an address
 
-Caddy needs a name that points at the VM's IP. Two free choices:
+Caddy needs a name that points at the VM's IP. Three free choices:
+
+- **Azure DNS name (step 1.7, recommended)**:
+  `heatshield-mumbai.centralindia.cloudapp.azure.com`. Nothing else to set up.
 
 - **sslip.io (no account)**: `203-0-113-7.sslip.io` (your IP with dashes) already
   points at `203.0.113.7`. Nothing to set up.
@@ -87,7 +122,7 @@ In `.env`, set at least:
 
 ```
 POSTGRES_PASSWORD=<the output of openssl rand -hex 24>
-HEATSHIELD_DOMAIN=203-0-113-7.sslip.io
+HEATSHIELD_DOMAIN=heatshield-mumbai.centralindia.cloudapp.azure.com
 HEATSHIELD_SAMPLE_DATA=0
 ```
 
@@ -113,7 +148,7 @@ Run these from your laptop and paste the output into the A3 pull request
 (replace the domain):
 
 ```bash
-D=https://203-0-113-7.sslip.io
+D=https://heatshield-mumbai.centralindia.cloudapp.azure.com
 curl -s "$D/api/health"
 curl -s "$D/api/forecast?lat=19.07&lon=72.88&workload=heavy&days=1" | head -c 400; echo
 curl -s "$D/api/geocode?q=Kurla" | head -c 300; echo
@@ -154,7 +189,7 @@ ls -lh backups/
 They are on the same VM, so also copy one off now and then (from your laptop):
 
 ```bash
-scp ubuntu@203.0.113.7:heatshield/backups/heatshield-*.dump .
+scp -i heatshield-key.pem azureuser@203.0.113.7:heatshield/backups/heatshield-*.dump .
 ```
 
 **Restore** (tested; do it once on purpose so you know it works):
@@ -178,7 +213,7 @@ give you admin rights):
 | Secret | Value |
 |---|---|
 | `DEPLOY_HOST` | The VM's IP |
-| `DEPLOY_USER` | `ubuntu` |
+| `DEPLOY_USER` | `azureuser` |
 | `DEPLOY_SSH_KEY` | A private key made just for deploys (below) |
 | `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan <VM IP>` from your laptop |
 
@@ -186,7 +221,7 @@ Make the deploy key on your laptop and allow it on the VM:
 
 ```bash
 ssh-keygen -t ed25519 -N "" -f heatshield-deploy -C heatshield-deploy
-ssh-copy-id -i heatshield-deploy.pub ubuntu@203.0.113.7
+ssh-copy-id -f -i heatshield-deploy.pub -o 'IdentityFile heatshield-key.pem' azureuser@203.0.113.7
 # paste the contents of the file heatshield-deploy (no .pub) into DEPLOY_SSH_KEY
 ```
 
@@ -194,7 +229,7 @@ The workflow uses a GitHub *environment* called `production`; GitHub creates it
 on the first run, and you can add a required reviewer there if you want a
 second person to approve each deploy.
 
-**By hand** from your laptop: `DEPLOY_HOST=203.0.113.7 scripts/deploy.sh`.
+**By hand** from your laptop: `DEPLOY_HOST=203.0.113.7 DEPLOY_USER=azureuser scripts/deploy.sh`.
 
 ## 10. Telegram webhook
 
@@ -229,7 +264,7 @@ Never run `docker compose down -v`: `-v` deletes the database volume.
 
 | Symptom | Check |
 |---|---|
-| Browser cannot connect at all | Step 1.4 security list and step 2 iptables rules; `docker compose ps` shows caddy running |
+| Browser cannot connect at all | Ports 80 and 443 open in the VM's NSG (step 1); `docker compose ps` shows caddy running |
 | Certificate error | The name in `HEATSHIELD_DOMAIN` must point at this VM's IP; `docker compose logs caddy` |
 | `app` keeps restarting | `docker compose logs app`; usually a typo in `.env` |
 | `/api/health` is 503 | The alert job has not succeeded for 75 minutes: `docker compose logs app` for "tick" errors (often Open-Meteo unreachable) |

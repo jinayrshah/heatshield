@@ -78,7 +78,7 @@ Decision: **all features below are in scope.** Tiers only set build order (phase
 | Weather data | Open-Meteo, satellite data via Google Earth Engine | Free |
 | Telegram bot | Telegram Bot API | Free |
 | WhatsApp | Meta Cloud API free allowance for testing | Free–low |
-| Hosting | Oracle Cloud always-free VM (Google Cloud `e2-micro` as backup), see `DEPLOY.md` | Free |
+| Hosting | Azure for Students VM (no card; B2ats v2 or B1s are free services; the public IP uses the US$100 credit), see `DEPLOY.md` | Free |
 | Database | Postgres 16 on the same VM (PostGIS added only when C3 needs it) | Free |
 | Domain (optional) | `.in` or `.com` | ₹700–1,000 / year |
 | AI answers (optional) | Small model, capped usage | ₹0–500 |
@@ -129,7 +129,7 @@ Decisions taken while building (change here if you disagree):
 | Peak reminder | At most one per risk level per day, only inside the user's working hours |
 | Morning alert | From 06:00 local; catches up until 09:59 if a run was missed |
 | Map tiles (A3) | OpenFreeMap hosted vector style (Positron), free with no key; OpenStreetMap raster tiles only as a fallback when it is unreachable |
-| Hosting (A3) | One Oracle Cloud Always Free VM running Docker Compose: app, Postgres 16, nightly backups (14 days), Caddy HTTPS. Free name from sslip.io (no account) or DuckDNS. Exactly one app worker |
+| Hosting (A3, changed 10 Dec 2026) | One **Azure for Students** VM (sign-up needs no credit card; replaces Oracle): Ubuntu 24.04, B2ats v2 (else B1s), Central India, 2 GiB swap because the VM has 1 GiB. Docker Compose: app, Postgres 16, nightly backups (14 days), Caddy HTTPS on the VM's free `*.cloudapp.azure.com` name. Exactly one app worker. Credit and the subscription last 12 months and renew while a student; nothing is ever charged |
 | Schema changes (A3) | Alembic migrations, applied automatically when the app starts |
 | Telegram sign-up | Possible inside the chat, no website needed. The account gets a web token like any other, but it is not shown in the chat (chat history is not a safe place for it); opening a bot-made account on the web comes later |
 | Chat location | A shared pin is reduced to the 1 km forecast cell before anything is stored, even in the unfinished-flow state |
