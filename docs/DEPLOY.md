@@ -34,8 +34,14 @@ once a month.
    - Subscription: *Azure for Students*. Resource group: *Create new* →
      `heatshield`.
    - Virtual machine name: `heatshield`.
-   - Region: **(Asia Pacific) Central India**. If it says the size is not
-     available there, try South India, then any region it allows.
+   - Region: **(Asia Pacific) Malaysia West**. Student subscriptions may only
+     use the regions in the "Allowed resource deployment regions" policy
+     (Portal → Policy → Authoring → Assignments); on 10 Dec 2026 ours allowed
+     East Asia, Malaysia West, Indonesia Central, UAE North and Korea Central,
+     not India. Malaysia West offered B2ats_v2; UAE North had no usable size
+     and Korea Central only the paid B2ts_v2.
+   - Availability options: *No infrastructure redundancy required*. Security
+     type: *Standard* (Trusted launch hides the B-series sizes).
    - Image: **Ubuntu Server 24.04 LTS - x64 Gen2**.
    - Size: *See all sizes* → **B2ats_v2** (2 vCPU, 1 GiB; free services). If it
      is not offered, use **B1s**.
@@ -50,7 +56,7 @@ once a month.
 6. When it is ready, open the VM page and note the **Public IP address**.
 7. Give it a free name: on the VM page click the public IP → *Configuration* →
    **DNS name label** `heatshield-mumbai` (any free name) → *Save*. The VM is
-   now also `heatshield-mumbai.centralindia.cloudapp.azure.com`.
+   now also `heatshield-mumbai.malaysiawest.cloudapp.azure.com`.
 
 If you forgot to open 80 and 443 in step 3: VM page → *Networking* (or *Network
 settings*) → *Create port rule* → *Inbound port rule*: destination port `80`,
@@ -96,7 +102,7 @@ that is needed.
 Caddy needs a name that points at the VM's IP. Three free choices:
 
 - **Azure DNS name (step 1.7, recommended)**:
-  `heatshield-mumbai.centralindia.cloudapp.azure.com`. Nothing else to set up.
+  `heatshield-mumbai.malaysiawest.cloudapp.azure.com`. Nothing else to set up.
 
 - **sslip.io (no account)**: `203-0-113-7.sslip.io` (your IP with dashes) already
   points at `203.0.113.7`. Nothing to set up.
@@ -122,7 +128,7 @@ In `.env`, set at least:
 
 ```
 POSTGRES_PASSWORD=<the output of openssl rand -hex 24>
-HEATSHIELD_DOMAIN=heatshield-mumbai.centralindia.cloudapp.azure.com
+HEATSHIELD_DOMAIN=heatshield-mumbai.malaysiawest.cloudapp.azure.com
 HEATSHIELD_SAMPLE_DATA=0
 ```
 
@@ -148,7 +154,7 @@ Run these from your laptop and paste the output into the A3 pull request
 (replace the domain):
 
 ```bash
-D=https://heatshield-mumbai.centralindia.cloudapp.azure.com
+D=https://heatshield-mumbai.malaysiawest.cloudapp.azure.com
 curl -s "$D/api/health"
 curl -s "$D/api/forecast?lat=19.07&lon=72.88&workload=heavy&days=1" | head -c 400; echo
 curl -s "$D/api/geocode?q=Kurla" | head -c 300; echo
