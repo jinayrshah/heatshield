@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete
@@ -35,6 +35,42 @@ def new_user(**fields) -> tuple[User, str]:
     """A user with a fresh web token (returned once; only its hash is stored)."""
     token = secrets.token_urlsafe(32)
     user = User(token_hash=hash_token(token), cell_lat=0.0, cell_lon=0.0, **fields)
+    return user, token
+
+
+RESTORE_MINUTES = 15
+
+
+def new_restore_code(user: User, now: datetime) -> str:
+    """A one-use code that opens this account on another device (sent by the bot).
+    Only its hash is stored; it expires after RESTORE_MINUTES."""
+    code = secrets.token_urlsafe(16)
+    user.restore_hash = hash_token(code)
+    user.restore_expires = now + timedelta(minutes=RESTORE_MINUTES)
+    return code
+
+
+def redeem_restore_code(session, code: str, now: datetime) -> tuple[User, str] | None:
+    """Swap a valid restore code for a new web token. The old token stops
+    working, so the website signs out on other devices."""
+    from sqlalchemy import select
+
+    code = code.strip()
+    if not code:
+        return None
+    user = session.scalar(select(User).where(User.restore_hash == hash_token(code)))
+    if user is None:
+        return None
+    expires = user.restore_expires
+    if expires is not None and expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    user.restore_hash, user.restore_expires = "", None
+    if expires is None or now > expires:
+        session.commit()
+        return None
+    token = secrets.token_urlsafe(32)
+    user.token_hash = hash_token(token)
+    session.commit()
     return user, token
 
 

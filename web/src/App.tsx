@@ -38,7 +38,7 @@ const HIDDEN = ['privacy', 'terms', 'admin'] as const
 type PageId = (typeof PAGES)[number]['id'] | (typeof HIDDEN)[number]
 
 function pageFromHash(): PageId {
-  const id = location.hash.replace(/^#\/?/, '')
+  const id = location.hash.replace(/^#\/?/, '').split('?')[0]
   if ((HIDDEN as readonly string[]).includes(id)) return id as PageId
   return (PAGES.find((p) => p.id === id)?.id ?? 'check') as PageId
 }

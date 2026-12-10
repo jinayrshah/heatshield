@@ -54,6 +54,7 @@ LIMITS: dict[str, tuple[int, float]] = {
     "geocode": (60, 60),
     "water": (20, 60),
     "preview": (5, 3600),
+    "restore": (10, 3600),
 }
 
 

@@ -156,6 +156,7 @@ export const api = {
   me: (token: string) => request<User>('GET', '/me', { token }),
   updateMe: (token: string, body: Record<string, unknown>) => request<User>('PATCH', '/me', { token, body }),
   deleteMe: (token: string) => request<void>('DELETE', '/me', { token }),
+  restore: (code: string) => request<{ token: string; user: User }>('POST', '/restore', { body: { code } }),
   pushSubscribe: (token: string, sub: PushSubscriptionJSON) => request<void>('POST', '/me/push', { token, body: sub }),
   pushRemove: (token: string, endpoint: string) => request<void>('POST', '/me/push/remove', { token, body: { endpoint } }),
   adminSummary: (token: string) => request<AdminSummary>('GET', '/admin/summary', { token }),
