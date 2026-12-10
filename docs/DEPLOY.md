@@ -300,7 +300,7 @@ On the **server** (`azureuser@heatshield:~/heatshield$`), after updating:
 
 ```bash
 docker compose exec -T app python -m scripts.vapid_keys >> .env
-docker compose up -d
+docker compose up -d --force-recreate app
 ```
 
 This writes `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` into `.env` without
