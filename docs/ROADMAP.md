@@ -51,7 +51,7 @@ These block packages. The long-lead ones are marked; start them now.
 |---|---|---|---|
 | H1 | Create a Telegram bot with @BotFather; save the token and username | A2 | 5 min |
 | H2 | **Meta Business account, WhatsApp Cloud API test number, submit one utility template** with a single body variable | B1 | Days to weeks |
-| H3 | Sign up for Oracle Cloud Always Free and create an Ubuntu ARM VM (4 OCPU / 24 GB is free). If sign-up or capacity fails, use Google Cloud `e2-micro` (always free) | A3 | 1 hour to days |
+| H3 | Sign up for **Azure for Students** with the college email (no card) and create the Ubuntu VM, steps 1 to 5 of `docs/DEPLOY.md` | A3 | 1 hour |
 | H4 | data.gov.in account and API key (CPCB station data) | A4 | 10 min |
 | H5 | **Register a Google Earth Engine project for non-commercial / academic use** | C1 | Up to a few days |
 | H6 | Ask the repo owner (`jinayrshah`) to add `Bhagya-Shah` as a collaborator, so reviews can be requested | Reviews | 5 min |
@@ -431,7 +431,7 @@ dataset used gets a data card (source, dates, licence, gaps, how cleaned) in
 | Web | React, TypeScript, Vite, MapLibre |
 | Bots | Direct HTTPS to Telegram Bot API and WhatsApp Cloud API, one shared conversation core |
 | ML | LightGBM, SHAP, Google Earth Engine |
-| Hosting | One free VM (Oracle Always Free, else Google `e2-micro`) with Docker Compose and Caddy |
+| Hosting | One Azure for Students VM (free size, no card) with Docker Compose and Caddy |
 | Monitoring | `/api/health`, UptimeRobot free, Telegram message to the operator |
 | Data and verification | pandas, Parquet, xarray, cfgrib, `ecmwf-opendata`, `cdsapi`, Meteostat, `xskillscore`, `thermofeel` |
 | Research | Whisper (local transcription), Taguette or QualCoder, R with `dlnm`, OSF for pre-registration, Locust for load tests |

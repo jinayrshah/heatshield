@@ -89,10 +89,10 @@ monitor sees it. Point UptimeRobot (free) at it.
 
 ## Deployment (A3)
 
-One small VM (Oracle Cloud Always Free) runs `docker-compose.yml`: the app
+One small VM (Azure for Students, B2ats v2 or B1s in Malaysia West) runs `docker-compose.yml`: the app
 image (multi-stage `Dockerfile`: Node builds the web app, Python serves it),
 Postgres 16 on a volume, a nightly `pg_dump` kept 14 days, and Caddy for
-automatic HTTPS on a free sslip.io or DuckDNS name. The app runs with exactly
+automatic HTTPS on the VM's free Azure DNS name (or sslip.io / DuckDNS). The app runs with exactly
 one uvicorn worker because the alert job lives in the web process. Updates go
 through `scripts/deploy.sh`, run by a manually triggered GitHub Action. Every
 step is in [`DEPLOY.md`](DEPLOY.md).
