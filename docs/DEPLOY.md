@@ -101,10 +101,12 @@ that is needed.
 
 Caddy needs a name that points at the VM's IP. Three free choices:
 
-- **Azure DNS name (step 1.7, recommended)**:
-  `heatshield-mumbai.malaysiawest.cloudapp.azure.com`. Nothing else to set up.
+- **Azure DNS name (step 1.7)**:
+  `heatshield-mumbai.malaysiawest.cloudapp.azure.com`. Check it with
+  `getent hosts <name>` on the VM before starting Caddy: on 10 Dec 2026 our
+  label did not resolve, so the live site uses sslip.io instead.
 
-- **sslip.io (no account)**: `203-0-113-7.sslip.io` (your IP with dashes) already
+- **sslip.io (no account, what the live site uses)**: `203-0-113-7.sslip.io` (your IP with dashes) already
   points at `203.0.113.7`. Nothing to set up.
 - **DuckDNS (free account, nicer name)**: sign in at duckdns.org, create
   `yourname.duckdns.org`, and set its IP to the VM's IP.
