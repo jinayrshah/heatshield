@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { api, type Meta, type Place, type Workload } from './api'
-import { useStored } from './lib'
+import { api, offlineSince, type Meta, type Place, type Workload } from './api'
+import { ago, useStored } from './lib'
 import { CheckPage } from './pages/Check'
 import { PlanPage } from './pages/Plan'
 import { AlertsPage } from './pages/Alerts'
@@ -49,6 +49,17 @@ export default function App() {
   const [workload, setWorkload] = useStored<Workload>('hs.workload', 'heavy')
   const [acclimatised, setAcclimatised] = useStored<boolean>('hs.acclimatised', true)
   const [meta, setMeta] = useState<Meta | null>(null)
+  const [offline, setOffline] = useState<string | null>(offlineSince)
+  useEffect(() => {
+    const onOffline = (e: Event) => setOffline((e as CustomEvent<string>).detail)
+    const onOnline = () => setOffline(null)
+    window.addEventListener('heatshield-offline', onOffline)
+    window.addEventListener('online', onOnline)
+    return () => {
+      window.removeEventListener('heatshield-offline', onOffline)
+      window.removeEventListener('online', onOnline)
+    }
+  }, [])
 
   useEffect(() => {
     const onHash = () => {
@@ -87,6 +98,11 @@ export default function App() {
           Emergency 108
         </a>
       </header>
+      {offline && (
+        <div className="banner banner-warn" role="alert">
+          You are offline. This is the forecast saved {offline === 'unknown' ? 'earlier' : ago(offline)}. The heat may have changed since: check again when you are back online.
+        </div>
+      )}
       {meta?.sample_data && (
         <div className="banner" role="status">
           Demo mode: showing a recorded forecast from 14 Nov 2026, not today's live weather.

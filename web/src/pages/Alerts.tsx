@@ -5,6 +5,7 @@ import { WorkloadSelect } from '../components/Controls'
 import { LocationPicker } from '../components/LocationPicker'
 import { Card, ErrorBox, Loading, RiskBadge, Toggle } from '../components/ui'
 import { ago, hourLabel, useStored } from '../lib'
+import { currentSubscription, iosNeedsHomeScreen, pushSupported, subscribe } from '../push'
 
 export function AlertsPage({ prefs }: { prefs: Prefs }) {
   const [token, setToken] = useStored<string | null>('hs.token', null)
@@ -172,6 +173,8 @@ function Account({ token, user, setUser, onDeleted }: { token: string; user: Use
     setBusy('delete')
     try {
       await api.deleteMe(token)
+      // The server forgot this browser; stop the browser keeping the subscription too.
+      await currentSubscription().then((sub) => sub?.unsubscribe()).catch(() => undefined)
       onDeleted()
     } catch (e) {
       setError((e as Error).message)
@@ -206,6 +209,7 @@ function Account({ token, user, setUser, onDeleted }: { token: string; user: Use
             <span className="pill pill-on">On</span>
             <span className="hint">Alerts appear in the inbox below.</span>
           </li>
+          <PushRow token={token} user={user} onChange={() => api.me(token).then(setUser, () => undefined)} />
           <li>
             <strong>Telegram</strong>
             {user.telegram.connected ? (
@@ -278,5 +282,70 @@ function Account({ token, user, setUser, onDeleted }: { token: string; user: Use
         )}
       </Card>
     </>
+  )
+}
+
+function PushRow({ token, user, onChange }: { token: string; user: User; onChange: () => void }) {
+  const [here, setHere] = useState<PushSubscription | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState('')
+  const [key, setKey] = useState('')
+
+  useEffect(() => {
+    currentSubscription().then(setHere, () => setHere(null))
+    api.meta().then((m) => setKey(m.push_public_key), () => undefined)
+  }, [])
+
+  const turnOn = async () => {
+    setBusy(true)
+    setNote('')
+    try {
+      const sub = await subscribe(key)
+      if (!sub) {
+        setNote('Notifications are blocked. Allow them for this site in your browser settings, then try again.')
+        return
+      }
+      await api.pushSubscribe(token, sub)
+      setHere(await currentSubscription())
+      onChange()
+    } catch (e) {
+      setNote(e instanceof ApiError ? e.message : 'This browser could not turn on notifications.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const turnOff = async () => {
+    if (!here) return
+    setBusy(true)
+    try {
+      await api.pushRemove(token, here.endpoint)
+      await here.unsubscribe()
+      setHere(null)
+      onChange()
+    } catch (e) {
+      setNote((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  let control
+  let hint = 'A notification on this phone or computer, even when the site is closed.'
+  if (!user.push.available) control = <span className="pill pill-off">Not set up on this server</span>
+  else if (iosNeedsHomeScreen()) {
+    control = <span className="pill pill-off">Add to Home Screen first</span>
+    hint = 'On iPhone: tap Share, then "Add to Home Screen". Open HeatShield from there and turn on notifications.'
+  } else if (!pushSupported()) control = <span className="pill pill-off">Not supported in this browser</span>
+  else if (here) control = <button className="btn" onClick={turnOff} disabled={busy}>Turn off on this device</button>
+  else control = <button className="btn" onClick={turnOn} disabled={busy || !key}>{busy ? 'Turning on…' : 'Turn on notifications'}</button>
+
+  return (
+    <li>
+      <strong>Notifications</strong>
+      {here && <span className="pill pill-on">On here</span>}
+      {control}
+      <span className="hint">{note || (user.push.devices > 0 ? `${hint} On for ${user.push.devices} device${user.push.devices > 1 ? 's' : ''}.` : hint)}</span>
+    </li>
   )
 }

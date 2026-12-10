@@ -75,6 +75,9 @@ class User(Base):
     inactivity_warned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     alerts: Mapped[list["Alert"]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    push_subscriptions: Mapped[list["PushSubscription"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
     def acclimatised_on(self, day: date) -> bool:
         return self.new_to_heat_until is None or day > self.new_to_heat_until
@@ -97,6 +100,23 @@ class Alert(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     user: Mapped[User] = relationship(back_populates="alerts")
+
+
+class PushSubscription(Base):
+    """A browser's Web Push subscription (B2). The endpoint is a URL at the
+    browser vendor's push service; the keys encrypt the message for that browser.
+    Deleted with the account."""
+
+    __tablename__ = "push_subscriptions"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    endpoint: Mapped[str] = mapped_column(String(1024), unique=True)
+    p256dh: Mapped[str] = mapped_column(String(200))
+    auth: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    user: Mapped[User] = relationship(back_populates="push_subscriptions")
 
 
 class Conversation(Base):

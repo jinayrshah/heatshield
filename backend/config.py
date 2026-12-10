@@ -32,6 +32,12 @@ class Settings:
     admin_token: str = ""
     json_logs: bool = True
     contact_email: str = ""
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+
+    @property
+    def push_ready(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key)
 
     @property
     def telegram_ready(self) -> bool:
@@ -68,4 +74,7 @@ def get_settings() -> Settings:
         json_logs=_flag("HEATSHIELD_JSON_LOGS", True),
         # Shown on the Privacy page as the grievance contact (DPDP Act 2023). Optional.
         contact_email=env.get("HEATSHIELD_CONTACT_EMAIL", ""),
+        # Web Push (B2). Make a pair with `python -m scripts.vapid_keys`. Empty turns push off.
+        vapid_public_key=env.get("VAPID_PUBLIC_KEY", ""),
+        vapid_private_key=env.get("VAPID_PRIVATE_KEY", ""),
     )

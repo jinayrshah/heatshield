@@ -19,3 +19,10 @@ npm run build    # output in dist/, served by the backend
 ```
 
 Risk levels always show an icon and a word next to the colour, so they never rely on colour alone.
+
+## Offline and notifications (B2)
+
+- `public/sw.js`: service worker. Keeps the app shell and the last forecast, city map and meta response; offline, the page shows them under a warning with the time they were saved. Shows push notifications and opens My alerts when one is tapped.
+- `src/push.ts`: asks permission and subscribes this browser; "Turn on notifications" is in My alerts.
+- iPhone and iPad: notifications work only for the site added to the Home Screen (iOS 16.4+); the page says so instead of showing the button.
+- The service worker registers only in the production build (`npm run build`), not in `npm run dev`.

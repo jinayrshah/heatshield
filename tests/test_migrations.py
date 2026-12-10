@@ -32,6 +32,8 @@ def _drop_a5_columns(engine) -> None:
     with engine.begin() as conn:
         for col in ("consent_at", "policy_version", "last_active_at", "inactivity_warned_at"):
             conn.execute(text(f"alter table users drop column {col}"))
+        # Web Push subscriptions came with B2 (revision 0005).
+        conn.execute(text("drop table if exists push_subscriptions"))
 
 
 def test_migrated_sqlite_schema_matches_models():
@@ -80,7 +82,7 @@ def test_database_made_with_collector_tables_is_adopted_at_0002(tmp_path):
     engine = sessions.kw["bind"]
     assert _diff(engine) == []
     with engine.connect() as conn:
-        assert conn.scalar(text("select version_num from alembic_version")) == "0004"
+        assert conn.scalar(text("select version_num from alembic_version")) == "0005"
 
 
 def test_database_made_with_every_table_is_adopted_at_0003(tmp_path):
@@ -93,7 +95,7 @@ def test_database_made_with_every_table_is_adopted_at_0003(tmp_path):
     engine = sessions.kw["bind"]
     assert _diff(engine) == []
     with engine.connect() as conn:
-        assert conn.scalar(text("select version_num from alembic_version")) == "0004"
+        assert conn.scalar(text("select version_num from alembic_version")) == "0005"
 
 
 @pytest.mark.skipif(not POSTGRES_URL, reason="set HEATSHIELD_TEST_POSTGRES_URL to an empty Postgres database")
